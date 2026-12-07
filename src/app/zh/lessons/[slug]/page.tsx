@@ -1,0 +1,155 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import manifest from '@/data/generated/manifest.json';
+import {
+  LESSONS_ZH,
+  getAdjacentLessons,
+  getLessonBySlug,
+} from '@/content/zh/lessons';
+import { getLayerMeta } from '@/lib/layers';
+import { highlightCode } from '@/lib/shiki';
+import { LessonSidebar } from '@/components/lesson/LessonSidebar';
+import { LessonHeader } from '@/components/lesson/LessonHeader';
+import { StepperShell } from '@/components/stepper/StepperShell';
+import {
+  LessonTabs,
+  type HighlightedFile,
+} from '@/components/lesson/LessonTabs';
+
+export function generateStaticParams() {
+  return LESSONS_ZH.map((lesson) => ({ slug: lesson.id }));
+}
+
+interface SnapshotFile {
+  content: string;
+  lines: number;
+}
+
+interface SnapshotPayload {
+  id: string;
+  commit: string;
+  featuredFiles: string[];
+  files: Record<string, SnapshotFile>;
+}
+
+export default async function LessonPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const lesson = getLessonBySlug(slug);
+  const meta = manifest.lessons.find((l) => l.id === slug);
+
+  if (!lesson || !meta) {
+    notFound();
+  }
+
+  const snapPath = path.join(
+    process.cwd(),
+    'public',
+    'data',
+    'snapshots',
+    `${slug}.json`
+  );
+  const snapshot = JSON.parse(
+    fs.readFileSync(snapPath, 'utf8')
+  ) as SnapshotPayload;
+
+  const featuredFiles: HighlightedFile[] = await Promise.all(
+    meta.featuredFiles.map(async (filePath) => {
+      const fileData = snapshot.files[filePath] ?? { content: '', lines: 0 };
+      const html = await highlightCode(fileData.content, 'rust');
+      return {
+        path: filePath,
+        content: fileData.content,
+        lines: fileData.lines,
+        html,
+      };
+    })
+  );
+
+  const walkthroughHtml: Record<number, string> = {};
+  await Promise.all(
+    lesson.walkthrough.map(async (block, idx) => {
+      if (block.code) {
+        walkthroughHtml[idx] = await highlightCode(block.code, 'rust');
+      }
+    })
+  );
+
+  const layer = getLayerMeta(lesson.layer);
+  const { prev, next } = getAdjacentLessons(slug);
+  const availableSlugs = LESSONS_ZH.map((l) => l.id);
+
+  return (
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:py-8">
+      <LessonSidebar activeSlug={slug} availableSlugs={availableSlugs} />
+
+      <div className="min-w-0 flex-1 space-y-6">
+        <LessonHeader
+          lesson={lesson}
+          commit={meta.commit}
+          commitShort={meta.commitShort}
+          commitDate={meta.commitDate}
+          rustLoc={meta.rustLoc}
+          repoUrl={manifest.repoUrl}
+        />
+
+        <StepperShell config={lesson.stepper} accentColor={layer.hex} />
+
+        <LessonTabs
+          lesson={lesson}
+          commit={meta.commit}
+          repoUrl={manifest.repoUrl}
+          featuredFiles={featuredFiles}
+          walkthroughHtml={walkthroughHtml}
+        />
+
+        {/* Prev / Next navigation */}
+        <nav className="flex flex-col gap-3 border-t border-[var(--border-color)] pt-6 sm:flex-row sm:justify-between">
+          {prev ? (
+            <Link
+              href={`/zh/lessons/${prev.id}/`}
+              className="group flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-xs hover:border-orange-500/50"
+            >
+              <ArrowLeft className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
+              <div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  上一课
+                </div>
+                <div className="font-semibold text-[var(--text-primary)]">
+                  {prev.id} · {prev.title}
+                </div>
+              </div>
+            </Link>
+          ) : (
+            <div />
+          )}
+
+          {next ? (
+            <Link
+              href={`/zh/lessons/${next.id}/`}
+              className="group flex items-center justify-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-right text-xs hover:border-orange-500/50"
+            >
+              <div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  下一课
+                </div>
+                <div className="font-semibold text-[var(--text-primary)]">
+                  {next.id} · {next.title}
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
+            </Link>
+          ) : (
+            <div />
+          )}
+        </nav>
+      </div>
+    </main>
+  );
+}
