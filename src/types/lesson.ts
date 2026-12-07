@@ -1,57 +1,40 @@
 import type { LayerId } from '@/lib/layers';
 
-export type StepperNodeKind =
-  | 'input'
-  | 'llm'
-  | 'engine'
-  | 'tool'
-  | 'store'
-  | 'guard'
-  | 'output';
+export type SimMessageRole =
+  | 'system'
+  | 'user'
+  | 'assistant'
+  | 'tool_use'
+  | 'tool_result';
 
-export interface StepperNode {
-  id: string;
+export interface SimMessage {
+  role: SimMessageRole;
   label: string;
-  sublabel?: string;
-  kind: StepperNodeKind;
-  /** SVG coordinate in a 720x260 viewBox */
-  x: number;
-  y: number;
-  w?: number;
-  h?: number;
+  content: string;
+  isNew?: boolean;
 }
 
-export interface StepperEdge {
-  id: string;
-  from: string;
-  to: string;
-  label?: string;
-}
-
-export interface StepperStateCard {
+export interface SimMetric {
   label: string;
   value: string;
   tone?: 'default' | 'accent' | 'success' | 'warning' | 'danger';
-  mono?: boolean;
 }
 
-export interface StepperStep {
+export interface ExecutionStep {
   id: string;
   title: string;
   caption: string;
-  activeNodes: string[];
-  activeEdges: string[];
-  stateTitle: string;
-  stateCards: StepperStateCard[];
+  activeStageIndex: number;
+  messages: SimMessage[];
+  metrics: SimMetric[];
   logLine?: string;
 }
 
-export interface StepperConfig {
+export interface ExecutionSimulatorConfig {
   title: string;
   subtitle: string;
-  nodes: StepperNode[];
-  edges: StepperEdge[];
-  steps: StepperStep[];
+  stages: string[];
+  steps: ExecutionStep[];
 }
 
 export interface WalkthroughBlock {
@@ -98,12 +81,14 @@ export interface EvalEvolutionRef {
 export interface LessonContent {
   id: string;
   layer: LayerId;
+  milestoneId: string;
   title: string;
   subtitle: string;
   motto: string;
   oneLineInsight: string;
   keySymbols: string[];
-  stepper: StepperConfig;
+  coreSkeleton: string;
+  simulator: ExecutionSimulatorConfig;
   problem: {
     summary: string;
     painPoints: string[];

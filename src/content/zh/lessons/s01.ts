@@ -4,289 +4,311 @@ import { CODEX_PINNED_COMMIT, codexBlobUrl } from '@/content/codex-pinned';
 export const LESSON_S01: LessonContent = {
   id: 's01',
   layer: 'L1',
-  title: '流式协议抽象与确定性回放',
-  subtitle: '为什么所有 Coding Agent 都要先把模型通信统一为事件流，并用离线录制解决不可复现难题',
-  motto: '先把模型通信抽象为统一事件流，再用确定性录制把外部不确定性关进沙盒。',
+  milestoneId: 's02',
+  title: 'The Agent Loop',
+  subtitle: '所有 Coding Agent 的心脏只有一个：不断把工具结果喂回模型，直到模型停止调用工具',
+  motto: 'One loop is all you need — 模型调工具、回填结果、循环直到停止。',
   oneLineInsight:
-    '把不同大模型厂商的线格式怪癖封死在适配器边界内，上层 Agent Loop 只消费强类型 StreamEvent；同时用确定性磁带录制/回放把昂贵且不稳定的云端 API 变成秒级回归测试。',
-  keySymbols: [
-    'ContentBlock',
-    'StreamEvent',
-    'SseLineDecoder',
-    'LlmProvider',
-    'VcrProvider',
-    'fingerprint_request',
-  ],
-  stepper: {
-    title: '通用 Agent 流式通信与确定性回放模型',
-    subtitle: '从统一请求出发，经由字节级 SSE 解码转为强类型事件流，并支持零 Token 磁带回放',
-    nodes: [
-      { id: 'req', label: '统一请求', sublabel: 'Messages + Tools', kind: 'input', x: 20, y: 34, w: 165, h: 66 },
-      { id: 'vcr', label: '确定性回放层', sublabel: 'Record / Replay', kind: 'store', x: 225, y: 34, w: 165, h: 66 },
-      { id: 'wire', label: 'LLM 流式端点', sublabel: 'HTTP SSE', kind: 'llm', x: 430, y: 34, w: 165, h: 66 },
-      { id: 'decoder', label: '字节行解码器', sublabel: 'UTF-8 安全切分', kind: 'engine', x: 225, y: 185, w: 165, h: 66 },
-      { id: 'parser', label: '协议归一化', sublabel: 'Delta -> Event', kind: 'guard', x: 430, y: 185, w: 165, h: 66 },
-      { id: 'out', label: '统一事件流', sublabel: 'StreamEvent', kind: 'output', x: 625, y: 110, w: 155, h: 66 },
-    ],
-    edges: [
-      { id: 'e1', from: 'req', to: 'vcr', label: '请求指纹' },
-      { id: 'e2', from: 'vcr', to: 'wire', label: '录制模式' },
-      { id: 'e3', from: 'wire', to: 'decoder', label: 'TCP 字节块' },
-      { id: 'e4', from: 'decoder', to: 'parser', label: '完整 UTF-8 行' },
-      { id: 'e5', from: 'parser', to: 'out', label: '强类型事件' },
-      { id: 'e6', from: 'vcr', to: 'out', label: '零 Token 回放' },
-    ],
+    'Coding Agent 并没有神秘的规划魔法：核心只是一个 while 循环——只要模型还返回 tool_use，就执行工具并把结果追加回 messages[]，直到模型输出纯文本结束。',
+  keySymbols: ['AgentLoop', 'Tool', 'ConcurrencyMode', 'SteerQueue', 'HookPhase'],
+  coreSkeleton: `fn agent_loop(messages: &mut Vec<Message>, provider: &dyn LlmProvider) {
+    loop {
+        let reply = provider.stream(messages);
+        messages.push(reply.assistant_message());
+
+        if reply.tool_calls.is_empty() {
+            break; // stop_reason == end_turn，任务收口
+        }
+
+        let results = execute_tools(&reply.tool_calls);
+        messages.extend(results);
+        messages.extend(steer_queue.drain_user_messages());
+    }
+}`,
+  simulator: {
+    title: 'Agent Loop 实时执行剧场',
+    subtitle: '点击 Next 或 Auto-play，观察一轮真实的代码修复任务中 messages[] 如何一步步生长并收口',
+    stages: ['User 提问', '模型思考 & 调工具', '执行工具', '回填结果 & 再推理', '结束循环'],
     steps: [
       {
-        id: 'step-1',
-        title: '清洗跨厂历史并计算稳定请求指纹',
-        caption: '在发送前先按目标协议剥离异构模型的私有推理签名，并用确定性哈希算法生成请求指纹，确保同一轮对话在任意机器上得到一致指纹。',
-        activeNodes: ['req', 'vcr'],
-        activeEdges: ['e1'],
-        stateTitle: '请求归一化与指纹',
-        stateCards: [
-          { label: '历史清洗', value: '保留同厂签名，剥离异构厂商私有字段', tone: 'accent' },
-          { label: '流式计费开关', value: 'stream_options: { include_usage: true }', tone: 'default' },
-          { label: 'FNV-1a 指纹', value: '0x9f3a81e044d21c4b（跨进程恒定）', tone: 'success' },
+        id: 'loop-1',
+        title: '1. 用户提出任务，初始化 messages[]',
+        caption: '循环尚未开始，messages[] 里只有用户的一句话需求。',
+        activeStageIndex: 0,
+        messages: [
+          {
+            role: 'user',
+            label: 'User',
+            content: '帮我检查 Cargo.toml 里的 serde 版本并加上 derive feature。',
+            isNew: true,
+          },
         ],
-        logLine: 'fingerprint_request(&req) -> 9f3a81e044d21c4b',
+        metrics: [
+          { label: 'Loop Turn', value: 'Turn #0（准备启动）', tone: 'default' },
+          { label: 'stop_reason', value: '—', tone: 'default' },
+          { label: 'messages.len()', value: '1', tone: 'accent' },
+        ],
+        logLine: 'AgentLoop::run(user_prompt) started',
       },
       {
-        id: 'step-2',
-        title: 'TCP 分包截断多字节 UTF-8 字符',
-        caption: '网络流不会按字符边界切包——分包 #1 可能正好劈开中文字符，字节行解码器先将原始字节暂存在缓冲区，不急于转成字符串。',
-        activeNodes: ['wire', 'decoder'],
-        activeEdges: ['e3'],
-        stateTitle: '字节缓冲区状态',
-        stateCards: [
-          { label: '分包 #1 原始字节', value: 'b"data: {\\"content\\":\\"\\xe4" (半截 UTF-8)', tone: 'warning' },
-          { label: '换行符扫描', value: '未发现 b\'\\n\'，继续等待后续分包', tone: 'default' },
-          { label: '已产出整行', value: '0 行（杜绝半截字符乱码）', tone: 'success' },
+        id: 'loop-2',
+        title: '2. 第 1 轮推理：模型请求调用 read 工具',
+        caption: '模型没有直接猜文件内容，而是返回了一个 tool_use 块（stop_reason = tool_calls）。循环继续！',
+        activeStageIndex: 1,
+        messages: [
+          {
+            role: 'user',
+            label: 'User',
+            content: '帮我检查 Cargo.toml 里的 serde 版本并加上 derive feature。',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_01: read(path = "Cargo.toml")',
+            isNew: true,
+          },
         ],
-        logLine: 'decoder.push_bytes(chunk_1) -> Vec::new()',
+        metrics: [
+          { label: 'Loop Turn', value: 'Turn #1', tone: 'accent' },
+          { label: 'stop_reason', value: 'tool_calls（继续循环）', tone: 'warning' },
+          { label: '并发模式', value: 'ReadOnlyParallel', tone: 'default' },
+        ],
+        logLine: 'provider.stream -> ToolCall { id: "call_01", name: "read" }',
       },
       {
-        id: 'step-3',
-        title: '按 \\n 安全切行并翻译为统一事件',
-        caption: '分包 #2 补齐剩余字节后，解码器按 ASCII 换行符切出完整一行再解码 UTF-8，协议解析器将厂商私有 JSON 翻译为统一增量事件。',
-        activeNodes: ['decoder', 'parser'],
-        activeEdges: ['e4'],
-        stateTitle: '行切分与事件映射',
-        stateCards: [
-          { label: '完整 UTF-8 行', value: 'data: {"choices":[{"delta":{"content":"你好"}}]}', tone: 'success' },
-          { label: '映射事件', value: 'StreamEvent::TextDelta { text: "你好" }', tone: 'accent' },
+        id: 'loop-3',
+        title: '3. 执行工具并把 ToolResult 追加回 messages[]',
+        caption: 'Harness 执行 read("Cargo.toml")，拿到真实文件内容并配对写入 tool_call_id = call_01 的结果。',
+        activeStageIndex: 2,
+        messages: [
+          {
+            role: 'user',
+            label: 'User',
+            content: '帮我检查 Cargo.toml 里的 serde 版本并加上 derive feature。',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_01: read(path = "Cargo.toml")',
+          },
+          {
+            role: 'tool_result',
+            label: 'ToolResult · call_01',
+            content: '[dependencies]\nserde = "1.0"',
+            isNew: true,
+          },
         ],
-        logLine: 'parse_sse_line -> Ok(Some([TextDelta("你好")]))',
+        metrics: [
+          { label: 'Loop Turn', value: 'Turn #1（工具完成）', tone: 'default' },
+          { label: 'SteerQueue', value: '0 条插话', tone: 'default' },
+          { label: 'messages.len()', value: '3', tone: 'accent' },
+        ],
+        logLine: 'tool::read("Cargo.toml") -> ok (28 bytes)',
       },
       {
-        id: 'step-4',
-        title: '单包拆多事件 + 磁带录制与离线回放',
-        caption: '一次 SSE chunk 可能同时携带工具调用起始与首片参数，解析器拆出事件队列逐个吐出；录制模式将事件与故障一并写入 JSONL 磁带供离线秒级回归。',
-        activeNodes: ['parser', 'out', 'vcr'],
-        activeEdges: ['e5', 'e6'],
-        stateTitle: '事件流与回归回放',
-        stateCards: [
-          { label: '事件序列', value: 'ToolCallStart -> ToolCallArgsDelta -> Usage(cached=850)', tone: 'accent' },
-          { label: '离线回放耗时', value: '0.2 ms（0 真实 API Token 消耗）', tone: 'success' },
-          { label: '故障注入能力', value: '支持 429 限流 / ContextOverflow 确定性复现', tone: 'default' },
+        id: 'loop-4',
+        title: '4. 第 2 轮推理：模型发起 edit 修改文件',
+        caption: '带着真实文件内容回到循环开头，模型决定调用 edit 修改 Cargo.toml，并拿到修改成功回执。',
+        activeStageIndex: 3,
+        messages: [
+          {
+            role: 'user',
+            label: 'User',
+            content: '帮我检查 Cargo.toml 里的 serde 版本并加上 derive feature。',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_01: read(path = "Cargo.toml")',
+          },
+          {
+            role: 'tool_result',
+            label: 'ToolResult · call_01',
+            content: '[dependencies]\nserde = "1.0"',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_02: edit("Cargo.toml", "serde = \\"1.0\\"", "serde = { version = \\"1.0\\", features = [\\"derive\\"] }")',
+            isNew: true,
+          },
+          {
+            role: 'tool_result',
+            label: 'ToolResult · call_02',
+            content: 'Updated Cargo.toml (1 hunk applied)',
+            isNew: true,
+          },
         ],
-        logLine: 'cargo test -p orangeagent-ai -> 12 passed; 0 failed',
+        metrics: [
+          { label: 'Loop Turn', value: 'Turn #2', tone: 'accent' },
+          { label: '执行屏障', value: 'StateMutatingSequential', tone: 'warning' },
+          { label: 'messages.len()', value: '5', tone: 'accent' },
+        ],
+        logLine: 'tool::edit("Cargo.toml") -> 1 hunk applied',
+      },
+      {
+        id: 'loop-5',
+        title: '5. 第 3 轮推理：无工具调用，优雅退出循环',
+        caption: '模型看到 edit 成功回执后输出纯文本总结（stop_reason = stop），while 循环自然 break 并返回最终结果。',
+        activeStageIndex: 4,
+        messages: [
+          {
+            role: 'user',
+            label: 'User',
+            content: '帮我检查 Cargo.toml 里的 serde 版本并加上 derive feature。',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_01: read("Cargo.toml") -> [dependencies] serde = "1.0"',
+          },
+          {
+            role: 'tool_use',
+            label: 'Assistant · tool_use',
+            content: 'call_02: edit("Cargo.toml") -> Updated (1 hunk applied)',
+          },
+          {
+            role: 'assistant',
+            label: 'Assistant · Final',
+            content: '已完成：已在 Cargo.toml 中为 serde = "1.0" 添加 features = ["derive"]。',
+            isNew: true,
+          },
+        ],
+        metrics: [
+          { label: 'Loop Turn', value: 'Turn #3（完成）', tone: 'success' },
+          { label: 'stop_reason', value: 'FinishReason::Stop（退出循环）', tone: 'success' },
+          { label: '总耗时', value: '3 turns · 零错误', tone: 'default' },
+        ],
+        logLine: 'AgentLoop finished -> TurnOutcome::Completed',
       },
     ],
   },
   problem: {
     summary:
-      '构建任何生产级 Coding Agent 的第一步，都不是直接写 ReAct 循环，而是先解决“Agent 与模型之间如何可靠通信与可重复测试”：',
+      '如果只调一次大模型 API，它只能“口头建议”你改哪几行代码；真正能自己读文件、改代码、跑测试的 Agent，靠的是把“思考 → 行动 → 观察”串成一个闭环：',
     painPoints: [
-      '多厂商协议碎片化：OpenAI Chat 的工具参数是转义 JSON 字符串，DeepSeek 把缓存命中放在顶层字段，Anthropic 与 Gemini 又各有加密推理签名。如果上层直接耦合某一家 JSON 结构，后续换模型或做 Fallback 就会牵一发而动全身。',
-      '流式字节分包与隐性计费陷阱：HTTP 流式响应按 TCP 包到达，直接按块解码 UTF-8 会在多字节字符处乱码；同时部分兼容接口默认不在流式末尾返回 Token 与 Cache 用量。',
-      '真实 API 无法支撑高频自动化回归：网络抖动、429 限流和上下文溢出在真实云端难以按需复现，且每次测试都烧真实 Token 成本极高。',
+      '单次问答没有环境反馈：模型看不到真实报错和文件内容，只能凭训练记忆瞎猜。',
+      '盲目并发或串行都走不通：单轮吐出多个 read 时串行太慢；但把 edit 和 read 一起乱序并发又会写坏文件。',
+      '缺少边界保护容易失控：模型一旦输出残缺 JSON 参数或长任务方向跑偏，没有有界自愈和中途插话通道就会无限空转。',
     ],
   },
   solution: {
     summary:
-      '通用解法是在 Agent 内核最底层建立一层“协议无关的流式抽象 + 确定性录制回放边界”：',
+      '保持最外层 while 循环极致简单，只做三件轻量而正交的工程增强：',
     keyIdeas: [
-      '用代数数据类型（Tagged Enum）定义统一的消息块（ContentBlock）与流事件（StreamEvent），让非法状态在编译期不可表示，并在边界处自动清洗跨厂商签名。',
-      '在传输层采用纯字节级行缓冲（先按 0x0A 切出完整行，再做 UTF-8 解码），同时显式开启流式用量统计字段。',
-      '以同一套 Provider 接口封装确定性录制/回放器（VCR）：真实跑通一次后将交互与故障录制成 JSONL 磁带，后续单元测试与 CI 全程零 Token 秒级回放。',
+      '只读并发、变更串行：工具声明自己是只读还是状态变更，主循环自动把连续只读工具合并并发执行，遇到写操作自动串行。',
+      '有界自愈：模型吐出坏 JSON 时把错误信息包装成 ToolResult 喂回模型自修，但严格限制最大重试次数防止死循环。',
+      '轮间插话（SteerQueue）与 Hook 拦截：用户在终端敲入的纠偏指令会在当前工具批次完成后无感注入下一轮，无需等整个任务跑完。',
     ],
   },
   walkthrough: [
     {
-      heading: '1. 用 Tagged Enum 建立协议无关的消息模型',
-      filePath: 'crates/orangeagent-ai/src/types.rs',
+      heading: '1. 核心驱动就是上面那十几行 loop',
+      filePath: 'crates/orangeagent-core/src/loop_runner.rs',
       explanation:
-        '参考实现（OrangeAgent）把每条消息拆成互斥的 ContentBlock 变体（文本、推理思考、工具调用、工具结果），并配套 sanitize_for_provider：当同一会话因限流切换到备选厂商时，保留纯文本但剥离原厂商加密签名，防止目标接口报 HTTP 400。',
-      code: `#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum ContentBlock {
-    Text { text: String },
-    Thinking {
-        text: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        signature: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        provider: Option<ProviderFamily>,
-    },
-    ToolCall { id: String, name: String, arguments: Value },
-    ToolResult { tool_call_id: String, content: String, is_error: bool },
-}`,
+        '在参考实现 OrangeAgent 中，AgentLoop 做的事情和上面展示的极简骨架一模一样：发请求 → 收集 ToolCall → 没工具就退出，有工具就执行并追加结果。所有日志、审批和 UI 渲染都通过事件流往外广播，绝不把业务耦合进循环体。',
       pitfall:
-        '不要用“一堆 Option 字段的扁平结构体”去凑合表示消息块——否则“既是 Thinking 又带着 tool_call_id”的非法状态会在运行时悄悄污染会话历史。',
+        '每轮必须严格设置 max_turns 上限；否则当模型陷入“改错 → 测试失败 → 再改错”的死胡同时，账单会一直烧下去。',
     },
     {
-      heading: '2. UTF-8 安全的增量 SSE 行解码器',
-      filePath: 'crates/orangeagent-ai/src/providers/openai_chat.rs',
+      heading: '2. 连续只读并发，遇到写操作自动串行',
+      filePath: 'crates/orangeagent-core/src/tool.rs',
       explanation:
-        'UTF-8 编码保证所有多字节字符的后续字节都在 0x80..=0xBF 之间，绝不会碰撞 ASCII 换行符 0x0A。因此先在原始字节缓冲 Vec<u8> 中定位换行符、剥离可选 \\r 后再解码为字符串，即可彻底免疫 TCP 任意边界拆包。',
-      code: `#[derive(Debug, Default)]
-pub struct SseLineDecoder {
-    buf: Vec<u8>,
-}
-
-impl SseLineDecoder {
-    pub fn push_bytes(&mut self, chunk: &[u8]) -> Vec<String> {
-        self.buf.extend_from_slice(chunk);
-        let mut lines = Vec::new();
-        while let Some(pos) = self.buf.iter().position(|&b| b == b'\\n') {
-            let mut line_bytes: Vec<u8> = self.buf.drain(..=pos).collect();
-            line_bytes.pop();
-            if line_bytes.last() == Some(&b'\\r') {
-                line_bytes.pop();
-            }
-            lines.push(String::from_utf8_lossy(&line_bytes).into_owned());
-        }
-        lines
-    }
-}`,
+        '模型经常一轮同时请求 read 三个文件。主循环按工具声明的 ConcurrencyMode 把相邻的只读工具打包进 join_all 并发跑完，再串行执行 edit 或 bash，既快又不会踩踏工作区。',
       pitfall:
-        '在流式请求 OpenAI 兼容接口时，务必附带 stream_options: { include_usage: true }，否则最后一个包不会返回 cached_tokens，后续所有缓存命中率观测都会失真。',
+        'ToolResult 必须严格按原来的 tool_call_id 顺序配对回填，否则模型接口会直接报协议校验错误。',
     },
     {
-      heading: '3. 确定性 FNV-1a 指纹与 VCR 磁带回放',
-      filePath: 'crates/orangeagent-ai/src/vcr.rs',
+      heading: '3. 轮间非阻塞注入中途纠偏（SteerQueue）',
+      filePath: 'crates/orangeagent-core/src/loop_runner.rs',
       explanation:
-        'VcrProvider 与真实模型客户端实现完全相同的 LlmProvider 接口。通过固定种子的 64 位 FNV-1a 对规范化请求计算指纹，不仅能 100% 离线回放正常流式输出，还能录制并注入 429、ContextOverflow 等异常来验证上层自愈逻辑。',
-      code: `pub fn fingerprint_request(req: &ProviderRequest) -> String {
-    let serialized = serde_json::to_vec(req).unwrap_or_default();
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in serialized {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0100_0000_01b3);
-    }
-    format!("{hash:016x}")
-}`,
+        '当用户在 Agent 跑第 5 轮时输入“别改这个文件了，去查另一个”，主循环只需在所有 ToolResult 追加完毕后，把 SteerQueue 里的消息排空追加到末尾即可。',
       pitfall:
-        '切忌使用语言标准库默认自带随机种子的哈希器（如 Rust DefaultHasher）生成持久化请求指纹，否则每次进程重启都会因哈希漂移导致磁带回放失败。',
+        '插话消息一定要放在 ToolResult 之后再追加，切忌插在 ToolCall 和 ToolResult 中间。',
     },
   ],
   changesFromPrev: [
-    '确立 Agent 与 LLM 之间的强类型事件边界（LlmProvider + StreamEvent）。',
-    '打通兼容 OpenAI Chat 规范的纯 Rust 流式通道，并完成跨包 UTF-8 与缓存用量解析校验。',
-    '建立离线确定性 VCR 回归机制，使后续所有 Agent Loop 与压缩策略都能零成本单测。',
+    '确立全站第一课的核心心智模型：Agent = 模型推理 + 工具执行的 while 循环。',
+    '打通并发只读分批、有界坏参数自愈与 SteerQueue 中途插话。',
   ],
   tryIt: {
-    description: '在参考实现仓库中运行协议与 VCR 单元测试，观察跨包 UTF-8 切分与确定性回放：',
+    description: '在 OrangeAgent 参考仓库中运行核心循环测试，亲眼看一次多轮工具闭环：',
     commands: [
       'cd /home/tide/Projects/Agent/orangeagent',
-      'cargo test -p orangeagent-ai',
+      'cargo test -p orangeagent-core',
     ],
   },
   codexComparison: {
     pinnedCommit: CODEX_PINNED_COMMIT,
     modulePaths: [
-      'codex-rs/codex-client/src/sse.rs',
-      'codex-rs/codex-api/src/sse/responses.rs',
-      'codex-rs/codex-api/src/endpoint/responses.rs',
+      'codex-rs/core/src/codex_thread.rs',
+      'codex-rs/protocol/src/items.rs',
     ],
-    keySymbols: [
-      'sse_stream',
-      'spawn_response_stream',
-      'ResponsesStreamEvent',
-      'process_responses_event',
-    ],
+    keySymbols: ['CodexThread', 'TurnItem'],
     githubLinks: [
       {
-        label: 'codex-client/src/sse.rs',
-        url: codexBlobUrl('codex-rs/codex-client/src/sse.rs'),
+        label: 'codex-rs/core/src/codex_thread.rs',
+        url: codexBlobUrl('codex-rs/core/src/codex_thread.rs'),
       },
       {
-        label: 'codex-api/src/sse/responses.rs',
-        url: codexBlobUrl('codex-rs/codex-api/src/sse/responses.rs'),
-      },
-      {
-        label: 'codex-api/src/endpoint/responses.rs',
-        url: codexBlobUrl('codex-rs/codex-api/src/endpoint/responses.rs'),
+        label: 'codex-rs/protocol/src/items.rs',
+        url: codexBlobUrl('codex-rs/protocol/src/items.rs'),
       },
     ],
     architectureContrast: [
       {
-        dimension: 'SSE 解码机制',
-        orangeAgent: '轻量手写 SseLineDecoder（Vec<u8> 按 \\n 切行 + serde 解析）',
-        codexCli: 'codex-client::sse_stream 基于 eventsource-stream + tokio_util::io::StreamReader 封装通用 SSE 帧流',
+        dimension: '循环驱动方式',
+        orangeAgent: '紧凑的 AgentLoop::run while 循环 + 广播事件流',
+        codexCli: 'CodexThread 通过 Submission Queue / Event Queue 异步双通道驱动多端会话',
       },
       {
-        dimension: '协议抽象重点',
-        orangeAgent: '以统一 LlmProvider trait 覆盖多厂商（OpenAI Chat/Responses、Anthropic、Gemini）',
-        codexCli: 'codex-api 围绕 OpenAI Responses API（spawn_response_stream / ResponsesStreamEvent）深度定制',
-      },
-      {
-        dimension: '离线测试方式',
-        orangeAgent: '内置 VcrProvider（FNV-1a 指纹 + JSONL 磁带录制与故障注入）',
-        codexCli: '通过 wiremock 与 SSE fixture 驱动集成测试',
+        dimension: '扩展与拦截',
+        orangeAgent: '6 阶段 AgentHook 围绕循环外侧挂载',
+        codexCli: '通过 TurnItem 事件流与审批/Hook 策略协同拦截',
       },
     ],
     tradeOffs: [
-      'Codex 将传输层（codex-client）与 API 语义层（codex-api）拆成独立 crate，适合大型多端团队分工；教学参考实现将其内聚于同一模块，便于学习者一屏看清从字节流到强类型事件的完整转换。',
-      '内置 VCR 磁带让后续所有章节的 Loop 重试、压缩恢复与 UI 步进都能完全脱离真实网络进行确定性验证。',
+      '两者本质上跑的是同一个 ReAct 循环；Codex 的 SQ/EQ 双通道更适合对接多端桌面客户端，而教学版先用直白的循环体让你一眼看清核心机制。',
     ],
   },
   deepDive: {
     dataFlow: [
-      '上层构造规范化的 ProviderRequest（系统提示词、历史消息、工具 Schema）。',
-      '请求先经过确定性回放层计算 FNV-1a 指纹：Replay 模式直接吐出磁带事件流；Record 模式转发给真实模型端点并旁路落盘。',
-      '协议适配器执行 sanitize_for_provider 清洗异构签名，并确保开启 stream_options.include_usage。',
-      'HTTP 非 2xx 响应经 classify_http_error 归一为结构化错误（如 RateLimited / ContextOverflow）；200 响应经字节级 SSE 解码器转为 StreamEvent 流。',
+      '触发 BeforeTurn Hook 后进入 loop，调用 BeforeModelCall 并请求模型流式输出。',
+      '若模型未返回 ToolCall，则触发 AfterTurn 并返回最终文本。',
+      '若有 ToolCall，按只读并发/变更串行分批执行，收集 ToolResult 后排空 SteerQueue 进入下一轮。',
     ],
     contracts: [
       {
-        symbol: 'LlmProvider',
+        symbol: 'AgentLoop',
+        kind: 'Struct',
+        file: 'crates/orangeagent-core/src/loop_runner.rs',
+        responsibility: '驱动 ReAct 多轮循环、分批执行工具并广播 AgentEvent',
+      },
+      {
+        symbol: 'Tool',
         kind: 'Trait',
-        file: 'crates/orangeagent-ai/src/lib.rs',
-        responsibility: '所有模型适配器与离线回放器共同实现的统一异步流式接口',
+        file: 'crates/orangeagent-core/src/tool.rs',
+        responsibility: '定义工具 Schema、并发模式（ReadOnlyParallel / StateMutatingSequential）与执行入口',
       },
       {
-        symbol: 'ContentBlock',
-        kind: 'Enum',
-        file: 'crates/orangeagent-ai/src/types.rs',
-        responsibility: 'Text / Thinking / ToolCall / ToolResult 强类型内容块与跨厂签名隔离',
-      },
-      {
-        symbol: 'SseLineDecoder',
+        symbol: 'SteerQueue',
         kind: 'Struct',
-        file: 'crates/orangeagent-ai/src/providers/openai_chat.rs',
-        responsibility: '按字节边界切分 SSE 行，保证跨 TCP 分包的多字节 UTF-8 不乱码',
+        file: 'crates/orangeagent-core/src/loop_runner.rs',
+        responsibility: '跨线程无阻塞投递用户中途纠偏指令',
       },
       {
-        symbol: 'VcrProvider',
+        symbol: 'RecoveryState',
         kind: 'Struct',
-        file: 'crates/orangeagent-ai/src/vcr.rs',
-        responsibility: '基于稳定请求指纹的 JSONL 磁带录制、回放与故障注入器',
+        file: 'crates/orangeagent-core/src/recovery.rs',
+        responsibility: '限制坏 JSON 自愈与瞬态重试次数，防止死循环',
       },
     ],
     decisions: [
       {
-        question: '为什么在传输层坚持纯 Rust TLS（rustls）而非依赖系统 OpenSSL？',
-        choice: '禁用 reqwest 默认特性，显式启用 rustls-tls',
-        rationale: '避免分发单二进制时在不同 Linux 发行版上遇到 libssl 动态库版本冲突，保持零系统库依赖。',
-        tradeOff: '首次全量编译需要编译 ring/rustls，但换来跨环境开箱即用的二进制可移植性。',
-      },
-      {
-        question: '为什么 VCR 选择手写 FNV-1a 指纹，而不是引入加密哈希库或标准库 DefaultHasher？',
-        choice: '手写 64-bit 固定种子 FNV-1a 函数',
-        rationale: 'DefaultHasher 每次进程启动都会随机化种子导致无法跨进程复现；VCR 指纹只需确定性匹配而非抗碰撞，6 行代码零依赖且稳定。',
-        tradeOff: '不用于安全校验场景，仅作离线测试请求匹配键。',
+        question: '为什么不让模型自己决定哪些工具可以并发？',
+        choice: '由每个工具静态声明 ConcurrencyMode，循环自动对相邻只读调用并发',
+        rationale: '减轻模型 Prompt 负担，同时在运行时层面绝对保证写操作不会被并发踩踏。',
+        tradeOff: '同一轮里如果“读-写-读”交错，会分成 3 个批次串行推进。',
       },
     ],
   },

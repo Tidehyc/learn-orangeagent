@@ -30,6 +30,7 @@ interface LessonTabsProps {
   repoUrl: string;
   featuredFiles: HighlightedFile[];
   walkthroughHtml: Record<number, string>;
+  coreSkeletonHtml?: string;
 }
 
 type TabId = 'learn' | 'code' | 'deepDive';
@@ -40,6 +41,7 @@ export function LessonTabs({
   repoUrl,
   featuredFiles,
   walkthroughHtml,
+  coreSkeletonHtml,
 }: LessonTabsProps) {
   const [activeTab, setActiveTab] = useState<TabId>('learn');
   const [selectedFileIdx, setSelectedFileIdx] = useState(0);
@@ -81,6 +83,19 @@ export function LessonTabs({
       {/* Tab 1: Learn */}
       {activeTab === 'learn' && (
         <div className="space-y-10">
+          {/* Core minimal skeleton (learn.shareai.run style) */}
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+              核心骨架（The Minimal Pattern）
+            </h2>
+            <CodeBlock
+              code={lesson.coreSkeleton}
+              html={coreSkeletonHtml}
+              filename={`${lesson.id}_pattern.rs`}
+              showLineNumbers={false}
+            />
+          </section>
+
           {/* Problem & Solution */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7">

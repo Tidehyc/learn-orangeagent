@@ -88,3 +88,61 @@ export function getLayerMeta(id: LayerId): LayerMeta {
   }
   return found;
 }
+
+export interface CurriculumItem {
+  id: string;
+  title: string;
+  layer: LayerId;
+  milestoneId: string;
+}
+
+export interface LearningStage {
+  id: string;
+  title: string;
+  description: string;
+  items: CurriculumItem[];
+}
+
+export const LEARNING_STAGES: LearningStage[] = [
+  {
+    id: 'stage-1',
+    title: '阶段 1 · 最小内核',
+    description: '从 ReAct 主循环出发，加上结构化工具与流式回放',
+    items: [
+      { id: 's01', title: 'The Agent Loop', layer: 'L1', milestoneId: 's02' },
+      { id: 's02', title: 'Tool Use', layer: 'L1', milestoneId: 's03' },
+      { id: 's03', title: 'Streaming & Replay', layer: 'L1', milestoneId: 's01' },
+    ],
+  },
+  {
+    id: 'stage-2',
+    title: '阶段 2 · 记忆与上下文',
+    description: '树状会话、前缀缓存、按需记忆与原子压缩',
+    items: [
+      { id: 's04', title: 'Session Tree', layer: 'L2', milestoneId: 's04' },
+      { id: 's05', title: 'Prompt Cache', layer: 'L3', milestoneId: 's05' },
+      { id: 's06', title: 'Memory Search', layer: 'L2', milestoneId: 's07' },
+      { id: 's07', title: 'Context Compact', layer: 'L3', milestoneId: 's08' },
+    ],
+  },
+  {
+    id: 'stage-3',
+    title: '阶段 3 · 安全与时光机',
+    description: '内核沙箱隔离、异步审批流与同步时光机',
+    items: [
+      { id: 's08', title: 'OS Sandbox', layer: 'L4', milestoneId: 's09' },
+      { id: 's09', title: 'Approvals', layer: 'L4', milestoneId: 's10' },
+      { id: 's10', title: 'Time Machine', layer: 'L4', milestoneId: 's11' },
+    ],
+  },
+  {
+    id: 'stage-4',
+    title: '阶段 4 · 协作与扩展',
+    description: '子智能体隔离、技能/Hooks/MCP 与常驻守护',
+    items: [
+      { id: 's11', title: 'Subagent & Worktree', layer: 'L5', milestoneId: 's12' },
+      { id: 's12', title: 'Skills, Hooks & MCP', layer: 'L5', milestoneId: 's13' },
+      { id: 's13', title: 'Concurrency & Daemon', layer: 'L5', milestoneId: 's14' },
+    ],
+  },
+];

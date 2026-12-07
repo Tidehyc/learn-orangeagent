@@ -13,7 +13,7 @@ import { getLayerMeta } from '@/lib/layers';
 import { highlightCode } from '@/lib/shiki';
 import { LessonSidebar } from '@/components/lesson/LessonSidebar';
 import { LessonHeader } from '@/components/lesson/LessonHeader';
-import { StepperShell } from '@/components/stepper/StepperShell';
+import { ExecutionSimulator } from '@/components/stepper/ExecutionSimulator';
 import {
   LessonTabs,
   type HighlightedFile,
@@ -42,7 +42,9 @@ export default async function LessonPage({
 }) {
   const { slug } = await params;
   const lesson = getLessonBySlug(slug);
-  const meta = manifest.lessons.find((l) => l.id === slug);
+  const meta = manifest.lessons.find(
+    (l) => l.id === (lesson?.milestoneId ?? slug)
+  );
 
   if (!lesson || !meta) {
     notFound();
@@ -53,7 +55,7 @@ export default async function LessonPage({
     'public',
     'data',
     'snapshots',
-    `${slug}.json`
+    `${meta.id}.json`
   );
   const snapshot = JSON.parse(
     fs.readFileSync(snapPath, 'utf8')
@@ -80,6 +82,7 @@ export default async function LessonPage({
       }
     })
   );
+  const coreSkeletonHtml = await highlightCode(lesson.coreSkeleton, 'rust');
 
   const layer = getLayerMeta(lesson.layer);
   const { prev, next } = getAdjacentLessons(slug);
@@ -99,7 +102,10 @@ export default async function LessonPage({
           repoUrl={manifest.repoUrl}
         />
 
-        <StepperShell config={lesson.stepper} accentColor={layer.hex} />
+        <ExecutionSimulator
+          config={lesson.simulator}
+          accentColor={layer.hex}
+        />
 
         <LessonTabs
           lesson={lesson}
@@ -107,6 +113,7 @@ export default async function LessonPage({
           repoUrl={manifest.repoUrl}
           featuredFiles={featuredFiles}
           walkthroughHtml={walkthroughHtml}
+          coreSkeletonHtml={coreSkeletonHtml}
         />
 
         {/* Prev / Next navigation */}
