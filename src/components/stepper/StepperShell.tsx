@@ -85,12 +85,12 @@ export function StepperShell({
   return (
     <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-sm overflow-hidden">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-muted)]/50 px-4 py-3">
-        <div>
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] bg-[var(--bg-muted)]/50 px-6 py-4">
+        <div className="space-y-0.5">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
             {config.title}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
             {config.subtitle}
           </p>
         </div>
@@ -351,9 +351,9 @@ export function StepperShell({
       </div>
 
       {/* Footer: Step caption & dots */}
-      <div className="border-t border-[var(--border-color)] bg-[var(--bg-muted)]/35 px-4 py-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs sm:text-sm">
+      <div className="border-t border-[var(--border-color)] bg-[var(--bg-muted)]/35 px-6 py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm leading-relaxed">
             <span className="font-semibold text-[var(--text-primary)]">
               {currentStep?.title}：
             </span>

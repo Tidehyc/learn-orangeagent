@@ -23,48 +23,51 @@ export function LessonHeader({
   const layer = getLayerMeta(lesson.layer);
 
   return (
-    <header className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-md bg-orange-500/15 px-2.5 py-1 font-mono font-semibold text-orange-600 dark:text-orange-400">
+    <header className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+        <span className="rounded-lg bg-orange-500/15 px-3 py-1 font-mono font-semibold text-orange-600 dark:text-orange-400">
           {lesson.id}
         </span>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-medium ${layer.badgeClasses}`}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 font-medium ${layer.badgeClasses}`}
         >
-          <Layers className="h-3 w-3" />
+          <Layers className="h-3.5 w-3.5" />
           {layer.title}
         </span>
         <a
           href={`${repoUrl}/commit/${commit}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-1 font-mono text-[var(--text-secondary)] hover:border-orange-500/50 hover:text-orange-500"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-1 font-mono text-[var(--text-secondary)] hover:border-orange-500/50 hover:text-orange-500"
         >
-          <GitCommit className="h-3 w-3" />
+          <GitCommit className="h-3.5 w-3.5" />
           <span>{commitShort}</span>
           <span className="opacity-60">({commitDate})</span>
-          <ExternalLink className="h-3 w-3 opacity-60" />
+          <ExternalLink className="h-3.5 w-3.5 opacity-60" />
         </a>
-        <span className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-1 font-mono text-[var(--text-secondary)]">
+        <span className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-1 font-mono text-[var(--text-secondary)]">
           累计 {rustLoc.toLocaleString()} LOC Rust
         </span>
       </div>
 
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+      <div className="space-y-2.5">
+        <p className="font-mono text-sm font-medium italic text-orange-600 dark:text-orange-400">
+          “{lesson.motto}”
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
           {lesson.title}
         </h1>
-        <p className="mt-1.5 text-sm text-[var(--text-secondary)] sm:text-base">
+        <p className="max-w-3xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
           {lesson.subtitle}
         </p>
       </div>
 
       {/* Key symbols */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {lesson.keySymbols.map((sym) => (
           <code
             key={sym}
-            className="rounded border border-[var(--border-color)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)]"
+            className="rounded-md border border-[var(--border-color)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
           >
             {sym}
           </code>
@@ -72,9 +75,9 @@ export function LessonHeader({
       </div>
 
       {/* One-line insight */}
-      <div className="rounded-xl border border-orange-500/25 bg-orange-500/5 px-4 py-3 text-sm">
-        <div className="flex items-start gap-2.5">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+      <div className="rounded-2xl border border-orange-500/25 bg-orange-500/5 px-5 py-4 text-sm leading-relaxed sm:text-base">
+        <div className="flex items-start gap-3">
+          <Sparkles className="mt-1 h-4 w-4 shrink-0 text-orange-500" />
           <div>
             <span className="font-semibold text-orange-600 dark:text-orange-400">
               核心洞察：

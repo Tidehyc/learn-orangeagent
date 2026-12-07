@@ -4,91 +4,91 @@ import { CODEX_PINNED_COMMIT, codexBlobUrl } from '@/content/codex-pinned';
 export const LESSON_S01: LessonContent = {
   id: 's01',
   layer: 'L1',
-  title: '流式协议地基与确定性 VCR',
-  subtitle: '用 tagged enum 屏蔽多厂商线格式差异，用 UTF-8 安全 SSE 解码与 FNV-1a VCR 实现零 Token 离线测试',
+  title: '流式协议抽象与确定性回放',
+  subtitle: '为什么所有 Coding Agent 都要先把模型通信统一为事件流，并用离线录制解决不可复现难题',
+  motto: '先把模型通信抽象为统一事件流，再用确定性录制把外部不确定性关进沙盒。',
   oneLineInsight:
-    '把协议怪癖封死在 Provider 适配器边界内，用确定性 VCR 把不稳定的外部 LLM 网络变成可秒级回归的单元测试。',
+    '把不同大模型厂商的线格式怪癖封死在适配器边界内，上层 Agent Loop 只消费强类型 StreamEvent；同时用确定性磁带录制/回放把昂贵且不稳定的云端 API 变成秒级回归测试。',
   keySymbols: [
     'ContentBlock',
     'StreamEvent',
     'SseLineDecoder',
-    'OpenAiChatProvider',
+    'LlmProvider',
     'VcrProvider',
     'fingerprint_request',
   ],
   stepper: {
-    title: 'SSE 分片增量解析与 VCR 确定性回放',
-    subtitle: '观察跨 TCP 包的中文 UTF-8 字节如何被安全重组，以及 VCR 如何用 FNV-1a 指纹零 Token 回放',
+    title: '通用 Agent 流式通信与确定性回放模型',
+    subtitle: '从统一请求出发，经由字节级 SSE 解码转为强类型事件流，并支持零 Token 磁带回放',
     nodes: [
-      { id: 'req', label: 'ProviderRequest', sublabel: 'types.rs', kind: 'input', x: 20, y: 30, w: 145, h: 54 },
-      { id: 'vcr', label: 'VcrProvider', sublabel: 'FNV-1a hash', kind: 'store', x: 200, y: 30, w: 145, h: 54 },
-      { id: 'wire', label: 'HTTP / SSE 字节流', sublabel: 'rustls-tls', kind: 'llm', x: 380, y: 30, w: 150, h: 54 },
-      { id: 'decoder', label: 'SseLineDecoder', sublabel: 'Vec<u8> 行切分', kind: 'engine', x: 200, y: 150, w: 155, h: 54 },
-      { id: 'parser', label: 'parse_sse_line', sublabel: 'convert_chunk', kind: 'guard', x: 390, y: 150, w: 150, h: 54 },
-      { id: 'out', label: 'EventStream', sublabel: 'StreamEvent', kind: 'output', x: 565, y: 90, w: 135, h: 54 },
+      { id: 'req', label: '统一请求', sublabel: 'Messages + Tools', kind: 'input', x: 20, y: 30, w: 145, h: 56 },
+      { id: 'vcr', label: '确定性回放层', sublabel: 'Record / Replay', kind: 'store', x: 200, y: 30, w: 145, h: 56 },
+      { id: 'wire', label: 'LLM 流式端点', sublabel: 'HTTP SSE', kind: 'llm', x: 380, y: 30, w: 150, h: 56 },
+      { id: 'decoder', label: '字节行解码器', sublabel: 'UTF-8 安全切分', kind: 'engine', x: 200, y: 155, w: 155, h: 56 },
+      { id: 'parser', label: '协议归一化', sublabel: 'Delta -> Event', kind: 'guard', x: 390, y: 155, w: 150, h: 56 },
+      { id: 'out', label: '统一事件流', sublabel: 'StreamEvent', kind: 'output', x: 565, y: 92, w: 135, h: 56 },
     ],
     edges: [
-      { id: 'e1', from: 'req', to: 'vcr', label: 'fingerprint' },
-      { id: 'e2', from: 'vcr', to: 'wire', label: 'Record' },
-      { id: 'e3', from: 'wire', to: 'decoder', label: 'TCP chunks' },
-      { id: 'e4', from: 'decoder', to: 'parser', label: 'UTF-8 line' },
-      { id: 'e5', from: 'parser', to: 'out', label: 'events' },
-      { id: 'e6', from: 'vcr', to: 'out', label: 'Replay' },
+      { id: 'e1', from: 'req', to: 'vcr', label: '请求指纹' },
+      { id: 'e2', from: 'vcr', to: 'wire', label: '录制模式' },
+      { id: 'e3', from: 'wire', to: 'decoder', label: 'TCP 字节块' },
+      { id: 'e4', from: 'decoder', to: 'parser', label: '完整 UTF-8 行' },
+      { id: 'e5', from: 'parser', to: 'out', label: '强类型事件' },
+      { id: 'e6', from: 'vcr', to: 'out', label: '零 Token 回放' },
     ],
     steps: [
       {
         id: 'step-1',
-        title: '请求归一化与 FNV-1a 指纹计算',
-        caption: '上层构造统一的 ProviderRequest；VcrProvider 用固定种子 FNV-1a 计算 64 位稳定指纹，避免 Rust 默认随机 Hasher 跨进程漂移。',
+        title: '清洗跨厂历史并计算稳定请求指纹',
+        caption: '在发送前先按目标协议剥离异构模型的私有推理签名，并用确定性哈希算法生成请求指纹，确保同一轮对话在任意机器上得到一致指纹。',
         activeNodes: ['req', 'vcr'],
         activeEdges: ['e1'],
-        stateTitle: 'Request & VCR Fingerprint',
+        stateTitle: '请求归一化与指纹',
         stateCards: [
-          { label: 'sanitize_for_provider', value: 'Target = OpenAiChat（剥离异构签名）', tone: 'accent' },
-          { label: 'stream_options', value: '{ "include_usage": true }', tone: 'default' },
-          { label: 'FNV-1a request_hash', value: 'cbf29ce484222325 -> 0x9f3a...1c4b', tone: 'success' },
+          { label: '历史清洗', value: '保留同厂签名，剥离异构厂商私有字段', tone: 'accent' },
+          { label: '流式计费开关', value: 'stream_options: { include_usage: true }', tone: 'default' },
+          { label: 'FNV-1a 指纹', value: '0x9f3a81e044d21c4b（跨进程恒定）', tone: 'success' },
         ],
-        logLine: 'vcr::fingerprint_request(&req) -> 9f3a81e044d21c4b',
+        logLine: 'fingerprint_request(&req) -> 9f3a81e044d21c4b',
       },
       {
         id: 'step-2',
-        title: 'TCP 分片劈开多字节 UTF-8 字符',
-        caption: '网络分包 #1 恰好在中文“你”（0xE4 0xBD 0xA0）的第 1 字节后截断，SseLineDecoder 不急于转 UTF-8，而是先暂存字节缓冲。',
+        title: 'TCP 分包截断多字节 UTF-8 字符',
+        caption: '网络流不会按字符边界切包——分包 #1 可能正好劈开中文字符，字节行解码器先将原始字节暂存在缓冲区，不急于转成字符串。',
         activeNodes: ['wire', 'decoder'],
         activeEdges: ['e3'],
-        stateTitle: 'SseLineDecoder Byte Buffer',
+        stateTitle: '字节缓冲区状态',
         stateCards: [
-          { label: 'TCP Chunk #1 (raw bytes)', value: 'b"data: {\\"content\\":\\"\\xe4" (缺 2 字节)', tone: 'warning' },
-          { label: 'buf.position(|&b| b == b\'\\n\')', value: 'None（等待完整换行符）', tone: 'default' },
-          { label: '已产出整行', value: '[] (0 lines — 零乱码)', tone: 'success' },
+          { label: '分包 #1 原始字节', value: 'b"data: {\\"content\\":\\"\\xe4" (半截 UTF-8)', tone: 'warning' },
+          { label: '换行符扫描', value: '未发现 b\'\\n\'，继续等待后续分包', tone: 'default' },
+          { label: '已产出整行', value: '0 行（杜绝半截字符乱码）', tone: 'success' },
         ],
         logLine: 'decoder.push_bytes(chunk_1) -> Vec::new()',
       },
       {
         id: 'step-3',
-        title: '遇到 \\n 安全切行并剥离 \\r',
-        caption: '分包 #2 补齐剩余字节与 \\r\\n；因为 UTF-8 多字节后续字节恒 >= 0x80，绝不会碰撞 ASCII 0x0A，切行后解码 100% 安全。',
+        title: '按 \\n 安全切行并翻译为统一事件',
+        caption: '分包 #2 补齐剩余字节后，解码器按 ASCII 换行符切出完整一行再解码 UTF-8，协议解析器将厂商私有 JSON 翻译为统一增量事件。',
         activeNodes: ['decoder', 'parser'],
         activeEdges: ['e4'],
-        stateTitle: 'Line Flush & JSON Chunk Parse',
+        stateTitle: '行切分与事件映射',
         stateCards: [
-          { label: 'TCP Chunk #2', value: 'b"\\xbd\\xa0好\\"}\\r\\ndata: [DONE]\\n"', tone: 'default' },
-          { label: 'Decoded UTF-8 Line', value: 'data: {"choices":[{"delta":{"content":"你好"}}]}', tone: 'success' },
-          { label: 'parse_sse_line', value: '[TextDelta { text: "你好" }]', tone: 'accent' },
+          { label: '完整 UTF-8 行', value: 'data: {"choices":[{"delta":{"content":"你好"}}]}', tone: 'success' },
+          { label: '映射事件', value: 'StreamEvent::TextDelta { text: "你好" }', tone: 'accent' },
         ],
         logLine: 'parse_sse_line -> Ok(Some([TextDelta("你好")]))',
       },
       {
         id: 'step-4',
-        title: '单 Chunk 拆多事件 + VCR 录制落盘',
-        caption: '当 SSE 同时携带 ToolCallStart 与首片 arguments、或携带 cached_tokens 的 Usage 时，convert_chunk 拆出 Vec<StreamEvent> 并经 VecDeque 逐个吐出，同时追加写入 JSONL 磁带。',
+        title: '单包拆多事件 + 磁带录制与离线回放',
+        caption: '一次 SSE chunk 可能同时携带工具调用起始与首片参数，解析器拆出事件队列逐个吐出；录制模式将事件与故障一并写入 JSONL 磁带供离线秒级回归。',
         activeNodes: ['parser', 'out', 'vcr'],
         activeEdges: ['e5', 'e6'],
-        stateTitle: 'EventStream & Cassette Replay',
+        stateTitle: '事件流与回归回放',
         stateCards: [
-          { label: 'StreamEvent Queue', value: 'ToolCallStart(read) -> ToolCallArgsDelta -> Usage(cached=850)', tone: 'accent' },
-          { label: 'VCR Replay 耗时', value: '0.2 ms（0 真实 API Token 消耗）', tone: 'success' },
-          { label: 'Cassette 格式', value: 'Append-only JSONL（支持 429/Overflow 故障注入）', tone: 'default' },
+          { label: '事件序列', value: 'ToolCallStart -> ToolCallArgsDelta -> Usage(cached=850)', tone: 'accent' },
+          { label: '离线回放耗时', value: '0.2 ms（0 真实 API Token 消耗）', tone: 'success' },
+          { label: '故障注入能力', value: '支持 429 限流 / ContextOverflow 确定性复现', tone: 'default' },
         ],
         logLine: 'cargo test -p orangeagent-ai -> 12 passed; 0 failed',
       },
@@ -96,28 +96,28 @@ export const LESSON_S01: LessonContent = {
   },
   problem: {
     summary:
-      '构建 Coding Agent 的第一道门槛不是 Prompt，而是“如何稳定、低成本地跟不同大模型说话并做自动化回归”。直接裸调 HTTP JSON 接口会立刻踩中三个坑：',
+      '构建任何生产级 Coding Agent 的第一步，都不是直接写 ReAct 循环，而是先解决“Agent 与模型之间如何可靠通信与可重复测试”：',
     painPoints: [
-      '协议碎片化与状态非法：OpenAI Chat 的 ToolCall arguments 是转义 JSON 字符串，DeepSeek 把缓存命中放在 prompt_cache_hit_tokens，而 Anthropic/Gemini 又各自带加密推理签名；用一堆 Option<...> 扁平结构体很快就会陷入非法状态组合。',
-      'TCP 分包破坏 UTF-8 与流式计费盲区：按网络 chunk 直接 std::str::from_utf8 会在多字节中文字符中间崩溃；OpenAI 流式默认不返回 usage，必须显式附带 stream_options.include_usage = true。',
-      '真实 API 测试慢、贵且不可重现：429 限流、上下文超限（ContextOverflow）和中途断网几乎无法靠真实云端接口稳定复现。',
+      '多厂商协议碎片化：OpenAI Chat 的工具参数是转义 JSON 字符串，DeepSeek 把缓存命中放在顶层字段，Anthropic 与 Gemini 又各有加密推理签名。如果上层直接耦合某一家 JSON 结构，后续换模型或做 Fallback 就会牵一发而动全身。',
+      '流式字节分包与隐性计费陷阱：HTTP 流式响应按 TCP 包到达，直接按块解码 UTF-8 会在多字节字符处乱码；同时部分兼容接口默认不在流式末尾返回 Token 与 Cache 用量。',
+      '真实 API 无法支撑高频自动化回归：网络抖动、429 限流和上下文溢出在真实云端难以按需复现，且每次测试都烧真实 Token 成本极高。',
     ],
   },
   solution: {
     summary:
-      'orangeagent-ai 在第一天就确立了“强类型领域边界 + 纯 Rust 零系统库依赖 + 确定性 VCR”的三件套：',
+      '通用解法是在 Agent 内核最底层建立一层“协议无关的流式抽象 + 确定性录制回放边界”：',
     keyIdeas: [
-      '用 Rust tagged enum（#[serde(tag = "type")]）定义 ContentBlock 与 StreamEvent，在编译期杜绝非法内容块组合；并通过 sanitize_for_provider 在跨厂切换时自动剥离异构推理签名。',
-      'reqwest 显式关闭 default-features 并启用 rustls-tls，彻底摆脱 Linux OpenSSL 动态库依赖，同时用基于 Vec<u8> 的 SseLineDecoder 保证跨包 UTF-8 安全。',
-      '基于固定种子 64 位 FNV-1a 指纹实现 VcrProvider（Record / Replay 双模式），把真实流式交互与 429/Overflow 错误录制成 JSONL 磁带用于零成本回归。',
+      '用代数数据类型（Tagged Enum）定义统一的消息块（ContentBlock）与流事件（StreamEvent），让非法状态在编译期不可表示，并在边界处自动清洗跨厂商签名。',
+      '在传输层采用纯字节级行缓冲（先按 0x0A 切出完整行，再做 UTF-8 解码），同时显式开启流式用量统计字段。',
+      '以同一套 Provider 接口封装确定性录制/回放器（VCR）：真实跑通一次后将交互与故障录制成 JSONL 磁带，后续单元测试与 CI 全程零 Token 秒级回放。',
     ],
   },
   walkthrough: [
     {
-      heading: '1. 用 Tagged Enum 让非法消息状态在编译期不可表示',
+      heading: '1. 用 Tagged Enum 建立协议无关的消息模型',
       filePath: 'crates/orangeagent-ai/src/types.rs',
       explanation:
-        'ContentBlock 将 Text、Thinking（含 provider 与 signature）、ToolCall、ToolResult 建模为互斥变体，并配套 sanitize_for_provider：同厂保留签名，跨厂 fallback 时剥离外部签名避免 HTTP 400。',
+        '参考实现（OrangeAgent）把每条消息拆成互斥的 ContentBlock 变体（文本、推理思考、工具调用、工具结果），并配套 sanitize_for_provider：当同一会话因限流切换到备选厂商时，保留纯文本但剥离原厂商加密签名，防止目标接口报 HTTP 400。',
       code: `#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ContentBlock {
@@ -132,16 +132,14 @@ pub enum ContentBlock {
     ToolCall { id: String, name: String, arguments: Value },
     ToolResult { tool_call_id: String, content: String, is_error: bool },
 }`,
-      analogy:
-        '类似 C++ 的 std::variant<Text, Thinking, ToolCall, ToolResult> 配合 std::visit，或 Go 里用 interface 封装的 sum type，但 Rust 的 serde macro 直接把 JSON 判别式序列化/反序列化一并生成了。',
       pitfall:
-        '切忌把 signature 和 tool_call_id 全塞进一个扁平 struct 的 Option 字段里，否则“Thinking 带着 tool_call_id”这类脏数据会悄无声息地混入会话历史。',
+        '不要用“一堆 Option 字段的扁平结构体”去凑合表示消息块——否则“既是 Thinking 又带着 tool_call_id”的非法状态会在运行时悄悄污染会话历史。',
     },
     {
-      heading: '2. SseLineDecoder：先按字节切 \\n，再解码 UTF-8',
+      heading: '2. UTF-8 安全的增量 SSE 行解码器',
       filePath: 'crates/orangeagent-ai/src/providers/openai_chat.rs',
       explanation:
-        'UTF-8 编码保证任何多字节字符的后续字节都在 0x80..=0xBF 之间，永远不会等于 ASCII 换行符 0x0A。因此先在 Vec<u8> 里找 b\'\\n\'，切出整行并去掉尾部 \\r 后再转 UTF-8，就能 100% 免疫 TCP 任意字节边界分片。',
+        'UTF-8 编码保证所有多字节字符的后续字节都在 0x80..=0xBF 之间，绝不会碰撞 ASCII 换行符 0x0A。因此先在原始字节缓冲 Vec<u8> 中定位换行符、剥离可选 \\r 后再解码为字符串，即可彻底免疫 TCP 任意边界拆包。',
       code: `#[derive(Debug, Default)]
 pub struct SseLineDecoder {
     buf: Vec<u8>,
@@ -162,16 +160,14 @@ impl SseLineDecoder {
         lines
     }
 }`,
-      analogy:
-        '相当于 Go 里的 bufio.Scanner，但面向 tokio / reqwest 的异步 push 字节流（Stream<Item = Bytes>）而非阻塞拉取的 io.Reader。',
       pitfall:
-        '不要在收到 reqwest bytes_stream 的每个 chunk 时直接调用 std::str::from_utf8(&bytes)——中文、Emoji 或代码注释随时会被 TCP 分包劈成两半。',
+        '在流式请求 OpenAI 兼容接口时，务必附带 stream_options: { include_usage: true }，否则最后一个包不会返回 cached_tokens，后续所有缓存命中率观测都会失真。',
     },
     {
-      heading: '3. 确定性 FNV-1a VCR：跨进程稳定的零 Token 回放',
+      heading: '3. 确定性 FNV-1a 指纹与 VCR 磁带回放',
       filePath: 'crates/orangeagent-ai/src/vcr.rs',
       explanation:
-        'VcrProvider 同时实现了 LlmProvider trait。Record 模式把真实流事件与错误实时追加写入 JSONL 磁带；Replay 模式按 FIFO 或 strict_hash 校验请求指纹并回放。',
+        'VcrProvider 与真实模型客户端实现完全相同的 LlmProvider 接口。通过固定种子的 64 位 FNV-1a 对规范化请求计算指纹，不仅能 100% 离线回放正常流式输出，还能录制并注入 429、ContextOverflow 等异常来验证上层自愈逻辑。',
       code: `pub fn fingerprint_request(req: &ProviderRequest) -> String {
     let serialized = serde_json::to_vec(req).unwrap_or_default();
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -182,16 +178,16 @@ impl SseLineDecoder {
     format!("{hash:016x}")
 }`,
       pitfall:
-        '标准库 std::collections::hash_map::DefaultHasher 每次进程启动都会随机化 SipHash 种子，绝不能用于持久化 VCR 请求指纹，否则第二次跑 cargo test 就会哈希不匹配。',
+        '切忌使用语言标准库默认自带随机种子的哈希器（如 Rust DefaultHasher）生成持久化请求指纹，否则每次进程重启都会因哈希漂移导致磁带回放失败。',
     },
   ],
   changesFromPrev: [
-    '从零建立 Cargo workspace 与首个基础 crate：orangeagent-ai。',
-    '打通第一条真实可用的 OpenAI Chat Completions 流式通道（覆盖 OpenAI / DeepSeek / OpenRouter / Ollama / vLLM）。',
-    '建立纯离线单元测试基线（12 passed, 0 warnings），验证了跨包 UTF-8、缓存 Usage 解析与错误分级。',
+    '确立 Agent 与 LLM 之间的强类型事件边界（LlmProvider + StreamEvent）。',
+    '打通兼容 OpenAI Chat 规范的纯 Rust 流式通道，并完成跨包 UTF-8 与缓存用量解析校验。',
+    '建立离线确定性 VCR 回归机制，使后续所有 Agent Loop 与压缩策略都能零成本单测。',
   ],
   tryIt: {
-    description: '在 orangeagent 仓库根目录运行单元测试，验证 SSE 跨包解码与 VCR 回放逻辑：',
+    description: '在参考实现仓库中运行协议与 VCR 单元测试，观察跨包 UTF-8 切分与确定性回放：',
     commands: [
       'cd /home/tide/Projects/Agent/orangeagent',
       'cargo test -p orangeagent-ai',
@@ -227,38 +223,38 @@ impl SseLineDecoder {
     architectureContrast: [
       {
         dimension: 'SSE 解码机制',
-        orangeAgent: '手写 ~30 行 SseLineDecoder（Vec<u8> 按 \\n 切行 + serde 解析）',
+        orangeAgent: '轻量手写 SseLineDecoder（Vec<u8> 按 \\n 切行 + serde 解析）',
         codexCli: 'codex-client::sse_stream 基于 eventsource-stream + tokio_util::io::StreamReader 封装通用 SSE 帧流',
       },
       {
-        dimension: '协议覆盖策略',
-        orangeAgent: '第 1 步即用 LlmProvider trait 抽象多厂协议，优先打通通用 OpenAI Chat 线格式',
+        dimension: '协议抽象重点',
+        orangeAgent: '以统一 LlmProvider trait 覆盖多厂商（OpenAI Chat/Responses、Anthropic、Gemini）',
         codexCli: 'codex-api 围绕 OpenAI Responses API（spawn_response_stream / ResponsesStreamEvent）深度定制',
       },
       {
-        dimension: '离线测试策略',
-        orangeAgent: '内置 VcrProvider（FNV-1a 指纹 + JSONL 磁带录制回放与故障注入）',
-        codexCli: '通过 wiremock / 本地测试服务器与 SSE fixture 驱动集成测试',
+        dimension: '离线测试方式',
+        orangeAgent: '内置 VcrProvider（FNV-1a 指纹 + JSONL 磁带录制与故障注入）',
+        codexCli: '通过 wiremock 与 SSE fixture 驱动集成测试',
       },
     ],
     tradeOffs: [
-      'Codex 将传输层（codex-client）与 API 语义层（codex-api）拆成独立 crate，适合大型多端团队协作；OrangeAgent 将其内聚在 orangeagent-ai 一个 crate 内，让学习者一屏看清请求组装、HTTP 退避与 SSE 状态机的完整链路。',
-      'OrangeAgent 内置 VCR 磁带后，后续 14 课中的恢复逻辑、上下文压缩与 TUI 演示都可以零成本 100% 离线复现。',
+      'Codex 将传输层（codex-client）与 API 语义层（codex-api）拆成独立 crate，适合大型多端团队分工；教学参考实现将其内聚于同一模块，便于学习者一屏看清从字节流到强类型事件的完整转换。',
+      '内置 VCR 磁带让后续所有章节的 Loop 重试、压缩恢复与 UI 步进都能完全脱离真实网络进行确定性验证。',
     ],
   },
   deepDive: {
     dataFlow: [
-      '上层构建不可变的 ProviderRequest（含 system、messages、tools、max_tokens）。',
-      'VcrProvider 先计算 FNV-1a 指纹：Replay 模式直接返回磁带里的 EventStream；Record 模式转发给底层真实 Provider 并旁路落盘。',
-      'OpenAiChatProvider::build_request_body 调用 sanitize_for_provider 清洗跨厂历史，强行开启 stream_options.include_usage = true。',
-      'HTTP 响应先过 classify_http_error（把 429 与 400 context_length_exceeded 转为结构化 AiError），200 响应交由 tokio::select! + SseLineDecoder 转为 EventStream。',
+      '上层构造规范化的 ProviderRequest（系统提示词、历史消息、工具 Schema）。',
+      '请求先经过确定性回放层计算 FNV-1a 指纹：Replay 模式直接吐出磁带事件流；Record 模式转发给真实模型端点并旁路落盘。',
+      '协议适配器执行 sanitize_for_provider 清洗异构签名，并确保开启 stream_options.include_usage。',
+      'HTTP 非 2xx 响应经 classify_http_error 归一为结构化错误（如 RateLimited / ContextOverflow）；200 响应经字节级 SSE 解码器转为 StreamEvent 流。',
     ],
     contracts: [
       {
         symbol: 'LlmProvider',
         kind: 'Trait',
         file: 'crates/orangeagent-ai/src/lib.rs',
-        responsibility: '所有厂商适配器与 VcrProvider 共同实现的异步流式接口（family + stream）',
+        responsibility: '所有模型适配器与离线回放器共同实现的统一异步流式接口',
       },
       {
         symbol: 'ContentBlock',
@@ -270,27 +266,27 @@ impl SseLineDecoder {
         symbol: 'SseLineDecoder',
         kind: 'Struct',
         file: 'crates/orangeagent-ai/src/providers/openai_chat.rs',
-        responsibility: '按字节切分 SSE 行，保证跨 TCP 分包的多字节 UTF-8 字符不乱码',
+        responsibility: '按字节边界切分 SSE 行，保证跨 TCP 分包的多字节 UTF-8 不乱码',
       },
       {
         symbol: 'VcrProvider',
         kind: 'Struct',
         file: 'crates/orangeagent-ai/src/vcr.rs',
-        responsibility: '基于 FNV-1a 指纹的 JSONL 磁带录制/回放与错误注入器',
+        responsibility: '基于稳定请求指纹的 JSONL 磁带录制、回放与故障注入器',
       },
     ],
     decisions: [
       {
-        question: '为什么在 s01 就强制启用 reqwest 的 rustls-tls 而非默认 native-tls？',
-        choice: 'Cargo.toml 中配置 reqwest = { default-features = false, features = ["rustls-tls", "json", "stream"] }',
-        rationale: 'native-tls 在 Linux 上动态链接宿主机 libssl.so，跨发行版分发极易触发版本不兼容；rustls 全纯 Rust 实现，零系统库依赖。',
-        tradeOff: '首次编译会多编译 ring/rustls，但换来了单二进制直接跨 Linux 发行版运行的能力。',
+        question: '为什么在传输层坚持纯 Rust TLS（rustls）而非依赖系统 OpenSSL？',
+        choice: '禁用 reqwest 默认特性，显式启用 rustls-tls',
+        rationale: '避免分发单二进制时在不同 Linux 发行版上遇到 libssl 动态库版本冲突，保持零系统库依赖。',
+        tradeOff: '首次全量编译需要编译 ring/rustls，但换来跨环境开箱即用的二进制可移植性。',
       },
       {
-        question: '为什么 VCR 选 FNV-1a 手写 6 行哈希，而不是引入 sha2 或标准库 DefaultHasher？',
-        choice: '手写 64-bit FNV-1a 哈希函数 fingerprint_request',
-        rationale: 'DefaultHasher 跨进程随机化不可复现；VCR 只需本地测试指纹匹配，无需密码学抗碰撞，6 行 FNV-1a 零额外依赖且 100% 确定性。',
-        tradeOff: '不具备密码学安全性，仅用于 VCR 请求键匹配。',
+        question: '为什么 VCR 选择手写 FNV-1a 指纹，而不是引入加密哈希库或标准库 DefaultHasher？',
+        choice: '手写 64-bit 固定种子 FNV-1a 函数',
+        rationale: 'DefaultHasher 每次进程启动都会随机化种子导致无法跨进程复现；VCR 指纹只需确定性匹配而非抗碰撞，6 行代码零依赖且稳定。',
+        tradeOff: '不用于安全校验场景，仅作离线测试请求匹配键。',
       },
     ],
   },

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Code2,
   Compass,
-  Lightbulb,
   Terminal,
 } from 'lucide-react';
 import type { LessonContent } from '@/types/lesson';
@@ -81,31 +80,31 @@ export function LessonTabs({
 
       {/* Tab 1: Learn */}
       {activeTab === 'learn' && (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {/* Problem & Solution */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
                 问题场景（The Problem）
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
                 {lesson.problem.summary}
               </p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
                 {lesson.problem.painPoints.map((pt, i) => (
                   <li key={i}>{pt}</li>
                 ))}
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                架构方案（The Solution）
+            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                通用解法（The Solution）
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
                 {lesson.solution.summary}
               </p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
                 {lesson.solution.keyIdeas.map((idea, i) => (
                   <li key={i}>{idea}</li>
                 ))}
@@ -114,20 +113,20 @@ export function LessonTabs({
           </div>
 
           {/* Walkthrough */}
-          <section className="space-y-4">
-            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-              Rust 关键实现走读（How It Works）
+          <section className="space-y-5">
+            <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+              参考实现走读（How It Works in Rust）
             </h2>
-            <div className="space-y-5">
+            <div className="space-y-6">
               {lesson.walkthrough.map((block, idx) => (
                 <article
                   key={idx}
-                  className="space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5"
+                  className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7"
                 >
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)] sm:text-lg">
                     {block.heading}
                   </h3>
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  <p className="text-base leading-7 text-[var(--text-secondary)]">
                     {block.explanation}
                   </p>
 
@@ -140,21 +139,11 @@ export function LessonTabs({
                     />
                   )}
 
-                  {block.analogy && (
-                    <div className="flex items-start gap-2 rounded-lg border border-blue-500/20 bg-blue-500/5 px-3.5 py-2.5 text-xs leading-relaxed text-blue-700 dark:text-blue-300">
-                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <div>
-                        <span className="font-semibold">C++ / Go 类比：</span>
-                        {block.analogy}
-                      </div>
-                    </div>
-                  )}
-
                   {block.pitfall && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm leading-relaxed text-amber-700 dark:text-amber-300">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
-                        <span className="font-semibold">防踩坑提示：</span>
+                        <span className="font-semibold">工程防坑：</span>
                         {block.pitfall}
                       </div>
                     </div>
@@ -165,29 +154,29 @@ export function LessonTabs({
           </section>
 
           {/* Changes from prev + Try It */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                相对上一课的变化
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                本步演进增量
               </h2>
-              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {lesson.changesFromPrev.map((c, i) => (
                   <li key={i}>{c}</li>
                 ))}
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
+            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-orange-500" />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
                   动手验证（Try It）
                 </h2>
               </div>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {lesson.tryIt.description}
               </p>
-              <pre className="mt-2.5 overflow-x-auto rounded-lg bg-stone-950 p-3 font-mono text-xs text-emerald-400">
+              <pre className="mt-3 overflow-x-auto rounded-xl bg-stone-950 p-4 font-mono text-xs leading-6 text-emerald-400">
                 {lesson.tryIt.commands.join('\n')}
               </pre>
             </section>

@@ -59,7 +59,6 @@ export interface WalkthroughBlock {
   explanation: string;
   filePath?: string;
   code?: string;
-  analogy?: string;
   pitfall?: string;
 }
 
@@ -101,6 +100,7 @@ export interface LessonContent {
   layer: LayerId;
   title: string;
   subtitle: string;
+  motto: string;
   oneLineInsight: string;
   keySymbols: string[];
   stepper: StepperConfig;
