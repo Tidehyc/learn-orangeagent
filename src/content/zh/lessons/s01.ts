@@ -242,33 +242,80 @@ export const LESSON_S01: LessonContent = {
     pinnedCommit: CODEX_PINNED_COMMIT,
     modulePaths: [
       'codex-rs/core/src/codex_thread.rs',
-      'codex-rs/protocol/src/items.rs',
+      'codex-rs/core/src/session/mod.rs',
+      'codex-rs/core/src/session/handlers.rs',
+      'codex-rs/core/src/session/turn.rs',
+      'codex-rs/protocol/src/protocol.rs',
     ],
-    keySymbols: ['CodexThread', 'TurnItem'],
+    keySymbols: [
+      'CodexThread',
+      'SessionIo',
+      'Submission',
+      'submission_loop',
+      'run_turn',
+      'EventMsg',
+    ],
     githubLinks: [
       {
         label: 'codex-rs/core/src/codex_thread.rs',
         url: codexBlobUrl('codex-rs/core/src/codex_thread.rs'),
       },
       {
-        label: 'codex-rs/protocol/src/items.rs',
-        url: codexBlobUrl('codex-rs/protocol/src/items.rs'),
+        label: 'codex-rs/core/src/session/handlers.rs',
+        url: codexBlobUrl('codex-rs/core/src/session/handlers.rs'),
+      },
+      {
+        label: 'codex-rs/core/src/session/turn.rs',
+        url: codexBlobUrl('codex-rs/core/src/session/turn.rs'),
+      },
+      {
+        label: 'codex-rs/protocol/src/protocol.rs',
+        url: codexBlobUrl('codex-rs/protocol/src/protocol.rs'),
       },
     ],
+    howCodexWorks: [
+      '在 OpenAI Codex (`codex-rs`) 中，主循环并不是一个直接由调用方 await 到结束的函数，而是一个常驻后台的 Actor 状态机（`SessionIo`）。外部 TUI 或 App Server 持有 `CodexThread` 句柄，只能通过 `submit(op)` 把操作包装成带 `id` 和追踪上下文的 `Submission` 塞进发送队列 `tx_sub`。',
+      '后台常驻的 `submission_loop`（位于 `session/handlers.rs`）用 `tokio::select!` 同时监听三路信号：用户新提交的 `Submission`、多智能体邮箱消息以及停机信号。每收到一条 `UserTurn` 操作，就驱动 `run_turn` 执行 ReAct 循环，并把每一步产生的结果封装成带关联 `id` 的 `Event { id, msg: EventMsg }` 推回 `rx_event`，由前端调用 `next_event()` 消费渲染。',
+      '相比之下，OrangeAgent 的 `AgentLoop::run_turn` 更像一个轻量的库函数：接收 `EventSink` 与无阻塞的 `SteerQueue`（`Arc<Mutex<VecDeque<String>>>`），在单轮工具批次结束后直接排空插话队列进入下一轮，省去了 Actor 邮箱协议的样板代码，让核心循环逻辑一屏可读。',
+    ],
+    codexSnippet: {
+      filename: 'codex-rs/core/src/codex_thread.rs & session/mod.rs',
+      code: `pub struct CodexThread {
+    pub(crate) session: Arc<Session>,
+    pub(crate) io: SessionIo,
+}
+
+pub(crate) struct SessionIo {
+    pub(crate) tx_sub: Sender<Box<Submission>>,
+    pub(crate) rx_event: Receiver<Event>,
+    pub(crate) agent_status: watch::Receiver<AgentStatus>,
+    pub(crate) session_loop_termination: SessionLoopTermination,
+}
+
+// 调用方提交指令，后台 submission_loop 驱动 run_turn 后推回 Event
+// CodexThread::submit(&self, op: Op) -> io.tx_sub.send(...)
+// CodexThread::next_event(&self) -> io.rx_event.recv().await`,
+    },
     architectureContrast: [
       {
-        dimension: '循环驱动方式',
-        orangeAgent: '紧凑的 AgentLoop::run while 循环 + 广播事件流',
-        codexCli: 'CodexThread 通过 Submission Queue / Event Queue 异步双通道驱动多端会话',
+        dimension: '循环拓扑模型',
+        orangeAgent: '库函数式异步循环：AgentLoop::run_turn 直接在调用协程内推进',
+        codexCli: 'Actor 双通道模型：CodexThread 通过 SessionIo (tx_sub / rx_event) 与后台 submission_loop 解耦',
       },
       {
-        dimension: '扩展与拦截',
-        orangeAgent: '6 阶段 AgentHook 围绕循环外侧挂载',
-        codexCli: '通过 TurnItem 事件流与审批/Hook 策略协同拦截',
+        dimension: '中途插话 / 取消',
+        orangeAgent: 'SteerQueue (Arc<Mutex<VecDeque>>) 轮间排空 + CancellationToken',
+        codexCli: '一切控制（输入、中断、审批）均统一封装为 Op -> Submission 入队，由 tokio::select! 多路复用',
+      },
+      {
+        dimension: '事件关联性',
+        orangeAgent: '广播轻量 AgentEvent 给当前 Turn 的 EventSink',
+        codexCli: '每条 Event 携带对应 Submission 的 id 与 EventMsg，天然支持多客户端与远程 App Server',
       },
     ],
     tradeOffs: [
-      '两者本质上跑的是同一个 ReAct 循环；Codex 的 SQ/EQ 双通道更适合对接多端桌面客户端，而教学版先用直白的循环体让你一眼看清核心机制。',
+      'Codex 的 SQ/EQ Actor 模型天生适配多客户端（TUI、VS Code 扩展、远程桌面端同时连接同一个后台 Session），但需要维护完整的 Submission/Event 协议枚举与生命周期管理；',
+      'OrangeAgent 在早期核心层把循环收敛为轻量函数 + SteerQueue，让学习者先看清 ReAct 本质，到后续 Daemon/ACP 阶段再在外层包上多端传输协议。',
     ],
   },
   deepDive: {

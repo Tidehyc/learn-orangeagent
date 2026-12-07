@@ -83,6 +83,10 @@ export default async function LessonPage({
     })
   );
   const coreSkeletonHtml = await highlightCode(lesson.coreSkeleton, 'rust');
+  const codexSnippetHtml = await highlightCode(
+    lesson.codexComparison.codexSnippet.code,
+    'rust'
+  );
 
   const layer = getLayerMeta(lesson.layer);
   const { prev, next } = getAdjacentLessons(slug);
@@ -114,6 +118,7 @@ export default async function LessonPage({
           featuredFiles={featuredFiles}
           walkthroughHtml={walkthroughHtml}
           coreSkeletonHtml={coreSkeletonHtml}
+          codexSnippetHtml={codexSnippetHtml}
         />
 
         {/* Prev / Next navigation */}

@@ -53,19 +53,19 @@ export function LessonSidebar({
                   <Link
                     href={`/zh/lessons/${item.id}/`}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors sm:text-[13px] ${
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${
                       active
                         ? 'bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${layer.dotClasses}`}
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${layer.dotClasses}`}
                     />
-                    <span className="font-mono text-[11px] opacity-80">
+                    <span className="font-mono text-xs opacity-80">
                       {item.id}
                     </span>
-                    <span className="truncate">{item.title}</span>
+                    <span className="leading-snug">{item.title}</span>
                   </Link>
                 </li>
               );
@@ -101,8 +101,8 @@ export function LessonSidebar({
         )}
       </div>
 
-      <aside className="hidden lg:block lg:w-72 lg:shrink-0">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+      <aside className="hidden lg:block lg:w-80 lg:shrink-0">
+        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
           {content}
         </div>
       </aside>

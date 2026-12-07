@@ -50,6 +50,11 @@ export interface CodexComparison {
   modulePaths: string[];
   keySymbols: string[];
   githubLinks: { label: string; url: string }[];
+  howCodexWorks: string[];
+  codexSnippet: {
+    filename: string;
+    code: string;
+  };
   architectureContrast: {
     dimension: string;
     orangeAgent: string;

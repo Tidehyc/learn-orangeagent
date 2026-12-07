@@ -4,79 +4,112 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, GitCompare } from 'lucide-react';
 import type { CodexComparison } from '@/types/lesson';
 import { getDict } from '@/lib/i18n';
+import { CodeBlock } from '@/components/code/CodeBlock';
 
 const dict = getDict('zh');
 
-export function CodexDrawer({ data }: { data: CodexComparison }) {
-  const [open, setOpen] = useState(false);
+interface CodexDrawerProps {
+  data: CodexComparison;
+  codexSnippetHtml?: string;
+}
+
+export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
+  const [open, setOpen] = useState(true);
 
   return (
-    <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] overflow-hidden">
+    <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-muted)]/50"
+        className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-[var(--bg-muted)]/50"
       >
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900">
             <GitCompare className="h-4 w-4" />
           </span>
           <div>
-            <div className="text-sm font-semibold text-[var(--text-primary)]">
+            <div className="text-base font-semibold text-[var(--text-primary)]">
               {dict.lesson.codexTitle}
             </div>
-            <div className="text-xs text-[var(--text-secondary)]">
+            <div className="text-xs sm:text-sm text-[var(--text-secondary)]">
               {dict.lesson.codexSubtitle} · Pinned{' '}
               <code className="font-mono">{data.pinnedCommit.slice(0, 7)}</code>
             </div>
           </div>
         </div>
         {open ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+          <ChevronDown className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
         ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
         )}
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-[var(--border-color)] p-4 text-sm">
+        <div className="space-y-6 border-t border-[var(--border-color)] p-6 text-sm sm:text-base">
           {/* Verified links & symbols */}
-          <div className="flex flex-wrap items-center gap-2">
-            {data.githubLinks.map((link) => (
-              <a
-                key={link.url}
-                href={link.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-color)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] hover:border-orange-500/50 hover:text-orange-500"
-              >
-                <span>{link.label}</span>
-                <ExternalLink className="h-3 w-3 opacity-70" />
-              </a>
-            ))}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {data.githubLinks.map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] hover:border-orange-500/50 hover:text-orange-500"
+                >
+                  <span>{link.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+                </a>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {data.keySymbols.map((sym) => (
+                <code
+                  key={sym}
+                  className="rounded-md bg-[var(--bg-muted)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                >
+                  {sym}
+                </code>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {data.keySymbols.map((sym) => (
-              <code
-                key={sym}
-                className="rounded bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
-              >
-                {sym}
-              </code>
-            ))}
+          {/* Deep explanation of how Codex works */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              Codex (`codex-rs`) 实仓实现拆解
+            </h4>
+            <div className="space-y-2.5 text-sm leading-7 text-[var(--text-secondary)] sm:text-base">
+              {data.howCodexWorks.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+          </div>
+
+          {/* Real codex-rs code excerpt */}
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              Codex 实仓关键源码片段
+            </h4>
+            <CodeBlock
+              code={data.codexSnippet.code}
+              html={codexSnippetHtml}
+              filename={data.codexSnippet.filename}
+              showLineNumbers={false}
+            />
           </div>
 
           {/* Contrast table */}
           <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">对比维度</th>
-                  <th className="px-3 py-2 font-semibold text-orange-600 dark:text-orange-400">
-                    OrangeAgent（教学精炼版）
+                  <th className="px-4 py-3 font-semibold">对比维度</th>
+                  <th className="px-4 py-3 font-semibold text-orange-600 dark:text-orange-400">
+                    OrangeAgent（参考实现）
                   </th>
-                  <th className="px-3 py-2 font-semibold">
+                  <th className="px-4 py-3 font-semibold">
                     Codex CLI (`codex-rs`)
                   </th>
                 </tr>
@@ -84,13 +117,13 @@ export function CodexDrawer({ data }: { data: CodexComparison }) {
               <tbody className="divide-y divide-[var(--border-color)]">
                 {data.architectureContrast.map((row) => (
                   <tr key={row.dimension}>
-                    <td className="px-3 py-2.5 font-medium text-[var(--text-primary)]">
+                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
                       {row.dimension}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--text-secondary)]">
+                    <td className="px-4 py-3 leading-relaxed text-[var(--text-secondary)]">
                       {row.orangeAgent}
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--text-secondary)]">
+                    <td className="px-4 py-3 leading-relaxed text-[var(--text-secondary)]">
                       {row.codexCli}
                     </td>
                   </tr>
@@ -100,11 +133,11 @@ export function CodexDrawer({ data }: { data: CodexComparison }) {
           </div>
 
           {/* Trade-offs */}
-          <div>
-            <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
               设计取舍总结
             </h4>
-            <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
               {data.tradeOffs.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}

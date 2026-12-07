@@ -31,6 +31,7 @@ interface LessonTabsProps {
   featuredFiles: HighlightedFile[];
   walkthroughHtml: Record<number, string>;
   coreSkeletonHtml?: string;
+  codexSnippetHtml?: string;
 }
 
 type TabId = 'learn' | 'code' | 'deepDive';
@@ -42,6 +43,7 @@ export function LessonTabs({
   featuredFiles,
   walkthroughHtml,
   coreSkeletonHtml,
+  codexSnippetHtml,
 }: LessonTabsProps) {
   const [activeTab, setActiveTab] = useState<TabId>('learn');
   const [selectedFileIdx, setSelectedFileIdx] = useState(0);
@@ -198,7 +200,10 @@ export function LessonTabs({
           </div>
 
           {/* Codex CLI Drawer */}
-          <CodexDrawer data={lesson.codexComparison} />
+          <CodexDrawer
+            data={lesson.codexComparison}
+            codexSnippetHtml={codexSnippetHtml}
+          />
         </div>
       )}
 
