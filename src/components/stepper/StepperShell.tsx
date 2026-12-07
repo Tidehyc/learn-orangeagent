@@ -163,13 +163,13 @@ export function StepperShell({
         </div>
       </div>
 
-      {/* Main 2-pane interactive area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: SVG Architecture Diagram */}
-        <div className="border-b border-[var(--border-color)] p-4 lg:col-span-7 lg:border-b-0 lg:border-r">
+      {/* Main spacious vertical layout: Large SVG Diagram + 3-col Live State Panel */}
+      <div className="divide-y divide-[var(--border-color)]">
+        {/* Top: Full-width Large SVG Architecture Diagram */}
+        <div className="bg-[var(--bg-primary)]/40 p-6 sm:p-8">
           <svg
-            viewBox="0 0 720 260"
-            className="h-auto w-full select-none"
+            viewBox="0 0 800 300"
+            className="mx-auto h-auto w-full max-w-4xl select-none"
             role="img"
             aria-label={config.title}
           >
@@ -179,8 +179,8 @@ export function StepperShell({
                 viewBox="0 0 10 10"
                 refX="8"
                 refY="5"
-                markerWidth="6"
-                markerHeight="6"
+                markerWidth="7"
+                markerHeight="7"
                 orient="auto-start-reverse"
               >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#78716c" opacity="0.55" />
@@ -190,8 +190,8 @@ export function StepperShell({
                 viewBox="0 0 10 10"
                 refX="8"
                 refY="5"
-                markerWidth="6"
-                markerHeight="6"
+                markerWidth="7"
+                markerHeight="7"
                 orient="auto-start-reverse"
               >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill={accentColor} />
@@ -204,22 +204,21 @@ export function StepperShell({
               const toNode = nodeMap.get(edge.to);
               if (!fromNode || !toNode) return null;
 
-              const fw = fromNode.w ?? 132;
-              const fh = fromNode.h ?? 54;
-              const tw = toNode.w ?? 132;
-              const th = toNode.h ?? 54;
+              const fw = fromNode.w ?? 165;
+              const fh = fromNode.h ?? 66;
+              const tw = toNode.w ?? 165;
+              const th = toNode.h ?? 66;
 
               const x1 = fromNode.x + fw / 2;
               const y1 = fromNode.y + fh / 2;
               const x2 = toNode.x + tw / 2;
               const y2 = toNode.y + th / 2;
 
-              // Shorten line to approximate box edge
               const dx = x2 - x1;
               const dy = y2 - y1;
               const dist = Math.hypot(dx, dy) || 1;
-              const padStart = Math.min(fw, fh) * 0.48;
-              const padEnd = Math.min(tw, th) * 0.54;
+              const padStart = Math.min(fw, fh) * 0.5;
+              const padEnd = Math.min(tw, th) * 0.56;
               const sx = x1 + (dx / dist) * padStart;
               const sy = y1 + (dy / dist) * padStart;
               const ex = x2 - (dx / dist) * padEnd;
@@ -236,8 +235,8 @@ export function StepperShell({
                     y2={ey}
                     stroke={isActive ? accentColor : '#78716c'}
                     strokeOpacity={isActive ? 1 : 0.35}
-                    strokeWidth={isActive ? 2.5 : 1.5}
-                    strokeDasharray={isActive ? undefined : '4 3'}
+                    strokeWidth={isActive ? 3 : 1.75}
+                    strokeDasharray={isActive ? undefined : '5 4'}
                     markerEnd={
                       isActive ? 'url(#arrow-active)' : 'url(#arrow-muted)'
                     }
@@ -245,11 +244,11 @@ export function StepperShell({
                   {edge.label && (
                     <text
                       x={(sx + ex) / 2}
-                      y={(sy + ey) / 2 - 6}
+                      y={(sy + ey) / 2 - 8}
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="11.5"
                       fill={isActive ? accentColor : '#78716c'}
-                      fontWeight={isActive ? '600' : '400'}
+                      fontWeight={isActive ? '600' : '500'}
                     >
                       {edge.label}
                     </text>
@@ -260,8 +259,8 @@ export function StepperShell({
 
             {/* Nodes */}
             {config.nodes.map((node) => {
-              const w = node.w ?? 132;
-              const h = node.h ?? 54;
+              const w = node.w ?? 165;
+              const h = node.h ?? 66;
               const isActive = activeNodeSet.has(node.id);
               const barColor = kindBadgeColor(node.kind);
 
@@ -270,23 +269,23 @@ export function StepperShell({
                   <rect
                     width={w}
                     height={h}
-                    rx={10}
-                    fill="var(--bg-primary)"
+                    rx={12}
+                    fill="var(--bg-secondary)"
                     stroke={isActive ? accentColor : 'var(--border-color)'}
-                    strokeWidth={isActive ? 2.2 : 1.2}
+                    strokeWidth={isActive ? 2.5 : 1.4}
                   />
                   <rect
                     x={0}
                     y={0}
-                    width={5}
+                    width={6}
                     height={h}
                     rx={3}
                     fill={isActive ? accentColor : barColor}
                   />
                   <text
-                    x={14}
-                    y={node.sublabel ? 22 : 31}
-                    fontSize="12"
+                    x={16}
+                    y={node.sublabel ? 27 : 38}
+                    fontSize="14"
                     fontWeight="600"
                     fill="var(--text-primary)"
                   >
@@ -294,9 +293,9 @@ export function StepperShell({
                   </text>
                   {node.sublabel && (
                     <text
-                      x={14}
-                      y={39}
-                      fontSize="10"
+                      x={16}
+                      y={48}
+                      fontSize="11.5"
                       fill="var(--text-secondary)"
                       fontFamily="var(--font-mono)"
                     >
@@ -309,41 +308,39 @@ export function StepperShell({
           </svg>
         </div>
 
-        {/* Right: Live Internal State Panel */}
-        <div className="flex flex-col justify-between p-4 lg:col-span-5">
-          <div>
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                {currentStep?.stateTitle ?? 'Internal State'}
-              </span>
-              <span className="rounded bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                Step {safeIdx + 1} / {total}
-              </span>
-            </div>
+        {/* Bottom: Spacious Live Internal State Panel */}
+        <div className="space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              {currentStep?.stateTitle ?? 'Internal State'}
+            </span>
+            <span className="rounded-md bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)]">
+              Step {safeIdx + 1} / {total}
+            </span>
+          </div>
 
-            <div className="space-y-2">
-              {currentStep?.stateCards.map((card, i) => (
-                <div
-                  key={`${card.label}-${i}`}
-                  className={`rounded-lg border px-3 py-2 text-xs ${toneClasses(card.tone)}`}
-                >
-                  <div className="text-[11px] font-medium opacity-80">
-                    {card.label}
-                  </div>
-                  <div
-                    className={`mt-0.5 break-words ${
-                      card.mono !== false ? 'font-mono text-[12px]' : ''
-                    }`}
-                  >
-                    {card.value}
-                  </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {currentStep?.stateCards.map((card, i) => (
+              <div
+                key={`${card.label}-${i}`}
+                className={`rounded-xl border px-4 py-3 text-sm ${toneClasses(card.tone)}`}
+              >
+                <div className="text-xs font-medium opacity-80">
+                  {card.label}
                 </div>
-              ))}
-            </div>
+                <div
+                  className={`mt-1 break-words leading-relaxed ${
+                    card.mono !== false ? 'font-mono text-xs sm:text-[13px]' : ''
+                  }`}
+                >
+                  {card.value}
+                </div>
+              </div>
+            ))}
           </div>
 
           {currentStep?.logLine && (
-            <div className="mt-3 rounded-lg border border-[var(--border-color)] bg-stone-950 px-3 py-2 font-mono text-[11px] text-emerald-400">
+            <div className="rounded-xl border border-[var(--border-color)] bg-stone-950 px-4 py-2.5 font-mono text-xs text-emerald-400">
               $ {currentStep.logLine}
             </div>
           )}

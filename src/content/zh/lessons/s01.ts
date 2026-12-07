@@ -21,12 +21,12 @@ export const LESSON_S01: LessonContent = {
     title: '通用 Agent 流式通信与确定性回放模型',
     subtitle: '从统一请求出发，经由字节级 SSE 解码转为强类型事件流，并支持零 Token 磁带回放',
     nodes: [
-      { id: 'req', label: '统一请求', sublabel: 'Messages + Tools', kind: 'input', x: 20, y: 30, w: 145, h: 56 },
-      { id: 'vcr', label: '确定性回放层', sublabel: 'Record / Replay', kind: 'store', x: 200, y: 30, w: 145, h: 56 },
-      { id: 'wire', label: 'LLM 流式端点', sublabel: 'HTTP SSE', kind: 'llm', x: 380, y: 30, w: 150, h: 56 },
-      { id: 'decoder', label: '字节行解码器', sublabel: 'UTF-8 安全切分', kind: 'engine', x: 200, y: 155, w: 155, h: 56 },
-      { id: 'parser', label: '协议归一化', sublabel: 'Delta -> Event', kind: 'guard', x: 390, y: 155, w: 150, h: 56 },
-      { id: 'out', label: '统一事件流', sublabel: 'StreamEvent', kind: 'output', x: 565, y: 92, w: 135, h: 56 },
+      { id: 'req', label: '统一请求', sublabel: 'Messages + Tools', kind: 'input', x: 20, y: 34, w: 165, h: 66 },
+      { id: 'vcr', label: '确定性回放层', sublabel: 'Record / Replay', kind: 'store', x: 225, y: 34, w: 165, h: 66 },
+      { id: 'wire', label: 'LLM 流式端点', sublabel: 'HTTP SSE', kind: 'llm', x: 430, y: 34, w: 165, h: 66 },
+      { id: 'decoder', label: '字节行解码器', sublabel: 'UTF-8 安全切分', kind: 'engine', x: 225, y: 185, w: 165, h: 66 },
+      { id: 'parser', label: '协议归一化', sublabel: 'Delta -> Event', kind: 'guard', x: 430, y: 185, w: 165, h: 66 },
+      { id: 'out', label: '统一事件流', sublabel: 'StreamEvent', kind: 'output', x: 625, y: 110, w: 155, h: 66 },
     ],
     edges: [
       { id: 'e1', from: 'req', to: 'vcr', label: '请求指纹' },
