@@ -1,151 +1,57 @@
-# Learn OrangeAgent Implementation Plan
+# Learn OrangeAgent Implementation Plan (Updated for `learn.shareai.run` V2 Standard)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Handoff Note for Fresh / Compacted Session:**
+> Phases 1 & 2 (`s01: The Agent Loop` golden sample) are complete and approved at commit `f07f94d`. Resume directly at **Phase 3** below, strictly following every locked constraint and referencing `docs/codex-vs-orangeagent-reference.md`.
 
-**Goal:** Build **Learn OrangeAgent**, a statically exported Next.js interactive Rust Coding Agent source-code learning website covering 14 chronological Git milestones (`s01`–`s14`) of `/home/tide/Projects/Agent/orangeagent`, paired with verified `openai/codex` (`codex-rs`) source comparisons, interactive architecture steppers, a real Unified/Split Git diff viewer, and an Evaluation-Driven Development (Eval Lab) dashboard.
+**Goal:** Build **Learn OrangeAgent**, a statically exported Next.js interactive Coding Agent tutorial website aligned with `learn.shareai.run`'s clean pedagogical structure, backed by 14 real chronological Rust Git milestones (`s01`–`s14` in `manifest.json`) of `/home/tide/Projects/Agent/orangeagent`, verified `openai/codex` (`codex-rs`) source comparisons, live `messages[]` execution simulators, a real Unified/Split Git diff viewer, and an Eval Lab dashboard.
 
-**Architecture:** Next.js 15 App Router configured with `output: 'export'` and `trailingSlash: true`, styled with Tailwind CSS v4 and Light/Dark CSS variables. A build-time Node script (`scripts/extract-git-data.mjs`) extracts strictly monotonic metadata (`src/data/generated/manifest.json`) and per-lesson Rust file snapshots (`public/data/snapshots/s01.json`–`s14.json`) from `/home/tide/Projects/Agent/orangeagent` so CI deploys need no cross-repo access. All 14 lessons share a declarative SVG/state `<StepperShell>` engine, Shiki build-time highlighting for Code tabs, and client-side `diff` computation in `/zh/compare/`.
+**Tech Stack:** Next.js 15 (`output: 'export'`, `trailingSlash: true`, `images: { unoptimized: true }`), React 19, TypeScript 5, Tailwind CSS v4, `shiki`, `diff`, `lucide-react`, `vitest`.
 
-**Architecture Diagram:**
-
-```mermaid
-graph TD
-    subgraph "Build-Time Data Pipeline"
-        REPO["/home/tide/Projects/Agent/orangeagent (Git)"] --> EXTRACT["scripts/extract-git-data.mjs"]
-        EXTRACT --> MANIFEST["src/data/generated/manifest.json"]
-        EXTRACT --> SNAPS["public/data/snapshots/s01..s14.json"]
-        NOTES["/home/tide/Projects/Agent/orangeagent-notes"] -.-> CONTENT["src/content/zh/ (lessons + eval)"]
-        CODEX["openai/codex (pinned commit SHA)"] -.-> CONTENT
-    end
-
-    subgraph "Next.js Static Export (output: export)"
-        MANIFEST --> PAGES["App Router Pages (/zh, timeline, layers, eval, lessons/[slug])"]
-        CONTENT --> PAGES
-        PAGES --> STEPPER["StepperShell + CodeBlock (Shiki)"]
-        SNAPS -->|on-demand fetch| COMPARE["/zh/compare/ (Unified/Split Diff)"]
-    end
-```
-
-**Tech Stack:** Next.js 15 (App Router, `output: 'export'`), React 19, TypeScript 5, Tailwind CSS v4, `shiki`, `diff`, `lucide-react`, `vitest`.
-
-**Spec:** `/home/tide/Projects/learn-orangeagent/docs/superpowers/specs/2026-12-07-learn-orangeagent-design.md`
-
-## Global Constraints
-
-- **Repo isolation**: All code, scripts, and generated JSON live strictly inside `/home/tide/Projects/learn-orangeagent`. Never modify `/home/tide/Projects/Agent/orangeagent` or `/home/tide/Projects/Agent/orangeagent-notes`.
-- **Default repo path**: `scripts/extract-git-data.mjs` MUST default `ORANGEAGENT_REPO_PATH` to `process.env.ORANGEAGENT_REPO_PATH || '/home/tide/Projects/Agent/orangeagent'`.
-- **Pure static export**: `next.config.ts` MUST set `output: 'export'`, `trailingSlash: true`, `images: { unoptimized: true }`. No runtime Node server, no API routes, no LLM calls.
-- **Privacy / Anti-Goal**: NEVER read, copy, or reference `/home/tide/Projects/Agent/orangeagent-notes/简历与面试复盘.md` or any personal job-seeking/interview-script text.
-- **Brand & visual identity**: Brand name `Learn OrangeAgent`; primary warm orange `#f97316` / `#ea580c`; 5 layer colors: L1 Blue, L2 Emerald, L3 Purple, L4 Amber, L5 Rose; Light/Dark theme toggle; macOS terminal window chrome for code blocks.
-- **Data authenticity**: All LOC stats, code snapshots, and Eval Lab metrics come strictly from `/home/tide/Projects/Agent/orangeagent` Git history and `/home/tide/Projects/Agent/orangeagent-notes/评测/` + `03-架构选型与横向取舍.md`. All 14 `codexComparison` entries MUST pin a real verified `openai/codex` 40-char commit SHA with verified `codex-rs/...` paths and symbols.
-- **Offline-safe fonts**: Do NOT use `next/font/google` (can fail in offline sandboxes). Use clean CSS font variables (`Inter`, `JetBrains Mono`, system CJK/monospace fallbacks).
-
-## Review Focus
-
-1. **`useSearchParams()` static export crash**: `/zh/compare/` reads `?a=s02&b=s08`; it MUST wrap the client component using `useSearchParams()` in `<Suspense>`, or `next build` fails under `output: 'export'`.
-2. **Invalid or reversed Compare query params** (e.g. `?a=invalid&b=s99` or `?a=s08&b=s08`): Must safely fall back to valid defaults (`s01` / `s02`) and render a clean empty-diff state when `a === b`.
-3. **Commit file path mismatch**: Actual repo paths are `crates/orangeagent-*/src/...` (not bare `orangeagent-*/src/...`, and note `session/jsonl.rs`, `session/sqlite.rs`, `memory_search.rs`, `transport/acp.rs`). Every `featuredFile` MUST be validated to exist in its commit.
-4. **Dark mode FOUC / hydration mismatch**: ThemeProvider must handle SSR-safe default + inline `<script>` in `layout.tsx` reading `localStorage` before paint, with `suppressHydrationWarning` on `<html>`.
-5. **Personal data leakage or fabricated Codex URLs**: Automated test in `tests/content-integrity.test.ts` must fail if any personal resume markers appear or if any `codexComparison` URL lacks the exact pinned 40-char SHA.
+**Spec:** `/home/tide/Projects/learn-orangeagent/docs/superpowers/specs/2026-12-07-learn-orangeagent-design.md`  
+**Codex Reference:** `/home/tide/Projects/learn-orangeagent/docs/codex-vs-orangeagent-reference.md`
 
 ---
 
-### Task 0: Save Plan & Initialize Git Repository
+## Locked Constraints & Style Rules (Must Follow in Phase 3 & 4)
 
-**Files:**
-- Create: `docs/superpowers/plans/2026-12-07-learn-orangeagent.md`
-- Create: `.gitignore`
-
-- [x] **Step 1**: Write this full implementation plan to `/home/tide/Projects/learn-orangeagent/docs/superpowers/plans/2026-12-07-learn-orangeagent.md`.
-- [ ] **Step 2**: Initialize git in `/home/tide/Projects/learn-orangeagent` (`git init`), create standard Next.js `.gitignore` (ignoring `node_modules/`, `.next/`, `out/`, `.DS_Store`, `*.tsbuildinfo`, while **NOT** ignoring `src/data/generated/` or `public/data/snapshots/`), and make an initial commit with `docs/` and `.gitignore`.
-
----
-
-### Task 1: Project Scaffold, Theme System & Global Layout
-
-**Files:**
-- Create: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `vitest.config.ts`
-- Create: `src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/zh/layout.tsx`
-- Create: `src/lib/layers.ts`, `src/lib/i18n.ts`
-- Create: `src/components/layout/ThemeProvider.tsx`, `src/components/layout/Navbar.tsx`, `src/components/layout/Footer.tsx`
-- Test: `tests/layers.test.ts`
+1. **Always check `learn.shareai.run` before writing each `sXX`**:
+   - Before authoring any lesson (`s02`–`s13`), look up the corresponding lesson on `learn.shareai.run` (`shareAI-lab/learn-claude-code`) via `search_web` to align its core mental model, motto, minimal skeleton style, and simulator progression.
+2. **13-Lesson Universal Curriculum vs 14-Commit Git Timeline**:
+   - Keep `LEARNING_STAGES` in `src/lib/layers.ts` (`s01`–`s13` concise universal titles).
+   - Each lesson maps via `milestoneId` to `src/data/generated/manifest.json` (the 14 real chronological commits `0722a3d → 8e6b456`) for `LessonHeader`, `Code` tab, `/zh/timeline/`, and `/zh/compare/`.
+3. **Approved `s01` Page & Component Standard**:
+   - **Sidebar (`LessonSidebar.tsx`)**: Full-height `340px` left rail (`lg:w-[340px]`), `15px` items, no truncation.
+   - **Simulator (`ExecutionSimulator.tsx`)**: Live growing `messages[]` array on the left + runtime metrics & plain-language explanation on the right (no static box-and-arrow SVG diagrams).
+   - **Learn Tab (`LessonTabs.tsx`)**: 10–15 line `coreSkeleton` at top, relaxed `text-base leading-7` prose, **NO C++/Go analogies**, `Try It`, and default-open `CodexDrawer`.
+   - **Codex Comparison (`CodexDrawer.tsx`)**: Must include `howCodexWorks` (2–3 concrete paragraphs), a Shiki-highlighted `codexSnippet` from `codex-rs` (all verified in `docs/codex-vs-orangeagent-reference.md` at pinned commit `474d0572d3bd0ae6f75a88d350a17180ca628e74`), `architectureContrast`, `tradeOffs`, and verified `githubLinks`.
+4. **Repo Isolation & Privacy**:
+   - `scripts/extract-git-data.mjs` defaults `ORANGEAGENT_REPO_PATH` to `/home/tide/Projects/Agent/orangeagent`. Never modify `../orangeagent` or `../orangeagent-notes`.
+   - **NEVER** read, copy, or reference `/home/tide/Projects/Agent/orangeagent-notes/简历与面试复盘.md` or any personal job-seeking/interview-coaching content.
+   - Do NOT use `next/font/google` (keep offline-safe CSS font variables).
 
 ---
 
-### Task 2: Build-Time Git Snapshot Pipeline (`scripts/extract-git-data.mjs`)
+## Completed State
 
-**Files:**
-- Create: `scripts/extract-git-data.mjs`
-- Create (generated): `src/data/generated/manifest.json`
-- Create (generated): `public/data/snapshots/s01.json` .. `public/data/snapshots/s14.json`
-- Test: `tests/extract-git-data.test.ts`
-
----
-
-### Task 3: Pin Real `openai/codex` Upstream Commit & Define Content Schemas
-
-**Files:**
-- Create: `src/content/codex-pinned.ts`
-- Create: `src/types/lesson.ts`
-- Create: `src/types/eval.ts`
+- [x] **Phase 1 — Data Pipeline (`0183777`)**: `scripts/extract-git-data.mjs`, `src/data/generated/manifest.json` (14 commits, 1,934 → 41,589 Rust LOC), `public/data/snapshots/s01.json`–`s14.json` (48 tracked files).
+- [x] **Phase 2 — Golden Sample `s01: The Agent Loop` (`f07f94d`)**:
+  - Next.js 15 + Tailwind v4 + Light/Dark `ThemeProvider` + `Navbar` + `Footer`.
+  - `src/content/codex-pinned.ts` (`474d0572d3bd0ae6f75a88d350a17180ca628e74`) + `docs/codex-vs-orangeagent-reference.md` (verified `codex-rs` paths, symbols, and excerpts for all 13 lessons).
+  - `ExecutionSimulator.tsx`, `CodeBlock.tsx` (Shiki), `LessonSidebar.tsx` (`340px` rail), `CodexDrawer.tsx` (default-open + `codexSnippet`), `src/content/zh/lessons/s01.ts`.
+  - Passing tests: `tests/layers.test.ts`, `tests/extract-git-data.test.ts`, `tests/stepper.test.ts` (7/7), `tsc --noEmit`, `next build`.
 
 ---
 
-### Task 4: Declarative Interactive Stepper Engine & Shiki Code Block
+## Remaining Work
 
-**Files:**
-- Create: `src/components/stepper/StepperShell.tsx`
-- Create: `src/components/stepper/stepper-utils.ts`
-- Create: `src/components/code/CodeBlock.tsx`
-- Create: `src/lib/shiki.ts`
-- Test: `tests/stepper.test.ts`
+### Phase 3 — Author `s02`–`s13`, Integrity Tests & Navigation/Compare Pages
+- [ ] **Step 1**: Author `src/content/zh/lessons/s02.ts` .. `s13.ts` (checking `learn.shareai.run` for each topic and pulling verified `codex-rs` snippets/paths from `docs/codex-vs-orangeagent-reference.md` / `/tmp/codex-ref/codex-rs`), and export all 13 in `src/content/zh/lessons/index.ts`.
+- [ ] **Step 2**: Add `tests/content-integrity.test.ts` verifying all 13 lessons (`s01`–`s13`), `>= 4` simulator steps, non-empty `coreSkeleton` & `codexSnippet`, exact `CODEX_PINNED_COMMIT` URLs, and zero private resume/interview keywords.
+- [ ] **Step 3**: Implement `src/lib/diff.ts` (`tests/diff.test.ts`) and `/zh/compare/` (`CompareClient.tsx` wrapped in `<Suspense>`, Unified/Split Rust diff, safe query param fallback).
+- [ ] **Step 4**: Complete full `/zh/` Home page (Hero, Core Pattern, Live Message & Batch Visualizer, 13-lesson 4-stage grid, 5 Layers), `/zh/timeline/` (14 chronological Git commits), and `/zh/layers/` (`L1`–`L5` × 7 Crates).
+- [ ] **Step 5**: Run `npm test`, `npm run typecheck`, `npm run build` and commit.
 
----
-
-### Task 5: Author Lesson Content & Steppers — L1 & L2 (`s01`–`s07`)
-
-**Files:**
-- Create: `src/content/zh/lessons/s01.ts` .. `src/content/zh/lessons/s07.ts`
-
----
-
-### Task 6: Author Lesson Content & Steppers — L3, L4 & L5 (`s08`–`s14`) + Integrity Tests
-
-**Files:**
-- Create: `src/content/zh/lessons/s08.ts` .. `src/content/zh/lessons/s14.ts`
-- Create: `src/content/zh/lessons/index.ts`
-- Test: `tests/content-integrity.test.ts`
-
----
-
-### Task 7: Lesson Detail Page (`/zh/lessons/[slug]/`) & Persistent Sidebar
-
-**Files:**
-- Create: `src/components/lesson/LessonSidebar.tsx`
-- Create: `src/components/lesson/LessonHeader.tsx`
-- Create: `src/components/lesson/CodexDrawer.tsx`
-- Create: `src/components/lesson/LessonTabs.tsx`
-- Create: `src/app/zh/lessons/[slug]/page.tsx`
-
----
-
-### Task 8: Home, Timeline, Layers & Compare Pages
-
-**Files:**
-- Create: `src/lib/diff.ts`
-- Create: `src/components/compare/CompareClient.tsx`
-- Create: `src/app/zh/page.tsx`
-- Create: `src/app/zh/timeline/page.tsx`
-- Create: `src/app/zh/layers/page.tsx`
-- Create: `src/app/zh/compare/page.tsx`
-- Test: `tests/diff.test.ts`
-
----
-
-### Task 9: Eval Lab (`/zh/eval/`) & Full Static Export Verification
-
-**Files:**
-- Create: `src/content/zh/eval.ts`
-- Create: `src/components/eval/MetricComparisonChart.tsx`
-- Create: `src/components/eval/TradeOffAccordion.tsx`
-- Create: `src/app/zh/eval/page.tsx`
+### Phase 4 — Eval Lab (`/zh/eval/`) & Final Static Export Verification
+- [ ] **Step 1**: Author `src/content/zh/eval.ts` from `/home/tide/Projects/Agent/orangeagent-notes/评测/11-评测驱动架构演进路线图与全周期账本.md` and `03-架构选型与横向取舍.md` (EDD `v0→v3→v4` timeline, verified KPI charts, 6-agent matrix, 6 trade-off cards — sanitized for public engineering readers).
+- [ ] **Step 2**: Implement `src/components/eval/MetricComparisonChart.tsx`, `TradeOffAccordion.tsx`, and `src/app/zh/eval/page.tsx`.
+- [ ] **Step 3**: Run `npm run sync-data`, `npm test`, `npm run typecheck`, `npm run build` and verify all routes in `out/`.
