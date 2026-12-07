@@ -18,10 +18,10 @@ export function LessonSidebar({
   const availableSet = availableSlugs ? new Set(availableSlugs) : null;
 
   const content = (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {LEARNING_STAGES.map((stage) => (
         <div key={stage.id}>
-          <div className="mb-2 px-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)]">
+          <div className="mb-2.5 px-3 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             {stage.title}
           </div>
           <ul className="space-y-1">
@@ -34,16 +34,16 @@ export function LessonSidebar({
                 return (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs text-[var(--text-secondary)]/55"
+                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] text-[var(--text-secondary)]/50"
                   >
-                    <span className="flex items-center gap-2 truncate">
+                    <span className="flex items-center gap-3">
                       <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${layer.dotClasses} opacity-50`}
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${layer.dotClasses} opacity-45`}
                       />
-                      <span className="font-mono">{item.id}</span>
-                      <span className="truncate">{item.title}</span>
+                      <span className="font-mono text-xs">{item.id}</span>
+                      <span>{item.title}</span>
                     </span>
-                    <span className="ml-2 shrink-0 text-[10px]">Soon</span>
+                    <span className="ml-2 shrink-0 text-[11px]">Soon</span>
                   </li>
                 );
               }
@@ -53,10 +53,10 @@ export function LessonSidebar({
                   <Link
                     href={`/zh/lessons/${item.id}/`}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${
+                    className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] leading-snug transition-colors ${
                       active
                         ? 'bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
+                        : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span
@@ -65,7 +65,7 @@ export function LessonSidebar({
                     <span className="font-mono text-xs opacity-80">
                       {item.id}
                     </span>
-                    <span className="leading-snug">{item.title}</span>
+                    <span>{item.title}</span>
                   </Link>
                 </li>
               );
@@ -78,11 +78,11 @@ export function LessonSidebar({
 
   return (
     <>
-      <div className="mb-4 lg:hidden">
+      <div className="border-b border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-sm font-medium"
+          className="flex w-full items-center justify-between rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-3 text-sm font-medium"
         >
           <span className="flex items-center gap-2">
             <List className="h-4 w-4 text-orange-500" />
@@ -94,15 +94,11 @@ export function LessonSidebar({
             <ChevronRight className="h-4 w-4" />
           )}
         </button>
-        {mobileOpen && (
-          <div className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
-            {content}
-          </div>
-        )}
+        {mobileOpen && <div className="mt-3 pb-2">{content}</div>}
       </div>
 
-      <aside className="hidden lg:block lg:w-80 lg:shrink-0">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
+      <aside className="hidden lg:block lg:w-[340px] lg:shrink-0 lg:border-r lg:border-[var(--border-color)] lg:bg-[var(--bg-secondary)]/50">
+        <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto px-5 py-8">
           {content}
         </div>
       </aside>

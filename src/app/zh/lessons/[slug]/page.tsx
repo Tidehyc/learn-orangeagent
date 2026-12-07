@@ -93,75 +93,77 @@ export default async function LessonPage({
   const availableSlugs = LESSONS_ZH.map((l) => l.id);
 
   return (
-    <main className="mx-auto flex max-w-[90rem] flex-col gap-8 px-4 py-8 sm:px-8 lg:flex-row lg:gap-10 lg:py-10">
+    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col lg:flex-row">
       <LessonSidebar activeSlug={slug} availableSlugs={availableSlugs} />
 
-      <div className="min-w-0 flex-1 space-y-8">
-        <LessonHeader
-          lesson={lesson}
-          commit={meta.commit}
-          commitShort={meta.commitShort}
-          commitDate={meta.commitDate}
-          rustLoc={meta.rustLoc}
-          repoUrl={manifest.repoUrl}
-        />
+      <main className="min-w-0 flex-1">
+        <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+          <LessonHeader
+            lesson={lesson}
+            commit={meta.commit}
+            commitShort={meta.commitShort}
+            commitDate={meta.commitDate}
+            rustLoc={meta.rustLoc}
+            repoUrl={manifest.repoUrl}
+          />
 
-        <ExecutionSimulator
-          config={lesson.simulator}
-          accentColor={layer.hex}
-        />
+          <ExecutionSimulator
+            config={lesson.simulator}
+            accentColor={layer.hex}
+          />
 
-        <LessonTabs
-          lesson={lesson}
-          commit={meta.commit}
-          repoUrl={manifest.repoUrl}
-          featuredFiles={featuredFiles}
-          walkthroughHtml={walkthroughHtml}
-          coreSkeletonHtml={coreSkeletonHtml}
-          codexSnippetHtml={codexSnippetHtml}
-        />
+          <LessonTabs
+            lesson={lesson}
+            commit={meta.commit}
+            repoUrl={manifest.repoUrl}
+            featuredFiles={featuredFiles}
+            walkthroughHtml={walkthroughHtml}
+            coreSkeletonHtml={coreSkeletonHtml}
+            codexSnippetHtml={codexSnippetHtml}
+          />
 
-        {/* Prev / Next navigation */}
-        <nav className="flex flex-col gap-3 border-t border-[var(--border-color)] pt-6 sm:flex-row sm:justify-between">
-          {prev ? (
-            <Link
-              href={`/zh/lessons/${prev.id}/`}
-              className="group flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-xs hover:border-orange-500/50"
-            >
-              <ArrowLeft className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
-              <div>
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  上一课
+          {/* Prev / Next navigation */}
+          <nav className="flex flex-col gap-3 border-t border-[var(--border-color)] pt-6 sm:flex-row sm:justify-between">
+            {prev ? (
+              <Link
+                href={`/zh/lessons/${prev.id}/`}
+                className="group flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-xs hover:border-orange-500/50"
+              >
+                <ArrowLeft className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
+                <div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    上一课
+                  </div>
+                  <div className="font-semibold text-[var(--text-primary)]">
+                    {prev.id} · {prev.title}
+                  </div>
                 </div>
-                <div className="font-semibold text-[var(--text-primary)]">
-                  {prev.id} · {prev.title}
-                </div>
-              </div>
-            </Link>
-          ) : (
-            <div />
-          )}
+              </Link>
+            ) : (
+              <div />
+            )}
 
-          {next ? (
-            <Link
-              href={`/zh/lessons/${next.id}/`}
-              className="group flex items-center justify-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-right text-xs hover:border-orange-500/50"
-            >
-              <div>
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  下一课
+            {next ? (
+              <Link
+                href={`/zh/lessons/${next.id}/`}
+                className="group flex items-center justify-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-right text-xs hover:border-orange-500/50"
+              >
+                <div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    下一课
+                  </div>
+                  <div className="font-semibold text-[var(--text-primary)]">
+                    {next.id} · {next.title}
+                  </div>
                 </div>
-                <div className="font-semibold text-[var(--text-primary)]">
-                  {next.id} · {next.title}
-                </div>
-              </div>
-              <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
-            </Link>
-          ) : (
-            <div />
-          )}
-        </nav>
-      </div>
-    </main>
+                <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
+              </Link>
+            ) : (
+              <div />
+            )}
+          </nav>
+        </div>
+      </main>
+    </div>
   );
 }
