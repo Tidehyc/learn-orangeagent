@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import type { ExecutionSimulatorConfig, SimMessageRole } from '@/types/lesson';
 import {
@@ -50,6 +50,7 @@ export function ExecutionSimulator({
 }: ExecutionSimulatorProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   const total = config.steps.length;
   const safeIdx = clampStepIndex(stepIdx, total);
@@ -59,6 +60,12 @@ export function ExecutionSimulator({
     setStepIdx(0);
     setPlaying(false);
   }, [config]);
+
+  // Keep the newest message in view inside the capped messages pane.
+  useEffect(() => {
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [safeIdx]);
 
   useEffect(() => {
     if (!playing || total <= 1) return;
@@ -190,9 +197,9 @@ export function ExecutionSimulator({
       </div>
 
       {/* Main Theater: Live messages[] on Left + Runtime State on Right */}
-      <div className="grid grid-cols-1 divide-y divide-[var(--border-color)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-[var(--border-color)] lg:h-[600px] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         {/* Left: Live messages[] array */}
-        <div className="min-w-0 space-y-3 p-4 sm:p-6 lg:col-span-6">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 p-4 sm:p-6 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="whitespace-nowrap font-mono text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               messages[]（实时上下文数组 · {currentStep?.messages.length ?? 0} 条）
@@ -202,11 +209,14 @@ export function ExecutionSimulator({
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div
+            ref={messagesRef}
+            className="code-scroll max-h-[440px] min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 lg:max-h-none"
+          >
             {currentStep?.messages.map((msg, i) => (
               <div
                 key={`${msg.role}-${i}`}
-                className={`rounded-xl border p-3.5 transition-all ${
+                className={`rounded-xl border p-3 transition-all ${
                   msg.isNew
                     ? 'border-orange-500/60 bg-orange-500/5 shadow-xs'
                     : 'border-[var(--border-color)] bg-[var(--bg-primary)]/70'
@@ -229,7 +239,7 @@ export function ExecutionSimulator({
                     </span>
                   )}
                 </div>
-                <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-[var(--text-primary)] sm:text-[13px]">
+                <pre className="mt-1.5 whitespace-pre-wrap break-words font-mono text-[13px] leading-5 text-[var(--text-primary)]">
                   {msg.content}
                 </pre>
               </div>
@@ -238,8 +248,8 @@ export function ExecutionSimulator({
         </div>
 
         {/* Right: Runtime State & Explanation */}
-        <div className="flex flex-col justify-between min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-6">
-          <div className="space-y-4">
+        <div className="code-scroll flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto p-4 sm:p-6 lg:col-span-6">
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)]/40 p-4">
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 {currentStep?.title}
@@ -249,14 +259,14 @@ export function ExecutionSimulator({
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="flex min-h-0 flex-1 flex-col gap-2.5">
               <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 运行时状态
               </div>
               {currentStep?.metrics.map((m, idx) => (
                 <div
                   key={`${m.label}-${idx}`}
-                  className={`rounded-xl border px-4 py-3 ${metricToneStyle(m.tone)}`}
+                  className={`flex flex-1 flex-col justify-center rounded-xl border px-4 py-3 ${metricToneStyle(m.tone)}`}
                 >
                   <div className="text-[13px] font-medium">{m.label}</div>
                   <div className="mt-0.5 font-mono text-[13px] font-semibold sm:text-sm">
@@ -268,7 +278,7 @@ export function ExecutionSimulator({
           </div>
 
           {currentStep?.logLine && (
-            <div className="rounded-xl border border-[var(--border-color)] bg-stone-950 px-4 py-3 font-mono text-[13px] text-emerald-400">
+            <div className="mt-auto rounded-xl border border-[var(--border-color)] bg-stone-950 px-4 py-3 font-mono text-[13px] text-emerald-400">
               $ {currentStep.logLine}
             </div>
           )}

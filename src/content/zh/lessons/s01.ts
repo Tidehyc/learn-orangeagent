@@ -129,7 +129,7 @@ export const LESSON_S01: LessonContent = {
           {
             role: 'tool_use',
             label: 'Assistant · tool_use',
-            content: 'call_02: edit("Cargo.toml", "serde = \\"1.0\\"", "serde = { version = \\"1.0\\", features = [\\"derive\\"] }")',
+            content: 'call_02: edit(path = "Cargo.toml")\n  old: serde = "1.0"\n  new: serde = { version = "1.0", features = ["derive"] }',
             isNew: true,
           },
           {
