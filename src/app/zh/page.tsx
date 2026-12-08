@@ -24,7 +24,7 @@ export default function ZhHomePage() {
         </p>
 
         </div>
-        <div className="grid h-full grid-cols-2 grid-rows-2 gap-3 font-mono text-[13px] sm:text-sm">
+        <div className="grid h-full auto-rows-fr grid-cols-2 grid-rows-[1fr_1fr] gap-3 self-stretch font-mono text-[13px] sm:text-sm">
           {[
             '12.74 MB 单二进制',
             '8.64 ms 冷启动',
@@ -95,7 +95,12 @@ export default function ZhHomePage() {
         </div>
 
         {/* Live Message & Batch Visualizer */}
-        <ExecutionSimulator config={LESSON_S01.simulator} />
+        <ExecutionSimulator
+          config={{
+            ...LESSON_S01.simulator,
+            stages: ['User 提问', '思考调工具', '执行工具', '回填再推理', '结束循环'],
+          }}
+        />
       </section>
 
       {/* 13-lesson progressive stages */}
