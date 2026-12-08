@@ -23,6 +23,22 @@ export default function ZhHomePage() {
           可运行项目作为参考实现，并与 OpenAI Codex CLI（<code>codex-rs</code>）逐层对照。
         </p>
 
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link
+            href="/zh/lessons/s01/"
+            className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 sm:text-base"
+          >
+            <span>从 s01 · The Agent Loop 开始</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/zh/compare/?from=s01&to=s02"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-orange-500/40 sm:text-base"
+          >
+            <GitCompare className="h-4 w-4 text-orange-500" />
+            <span>浏览 Commit Diff</span>
+          </Link>
+        </div>
         </div>
         <div className="grid h-full auto-rows-fr grid-cols-2 grid-rows-[1fr_1fr] gap-3 self-stretch font-mono text-[13px] sm:text-sm">
           {[
@@ -40,22 +56,6 @@ export default function ZhHomePage() {
           ))}
         </div>
 
-        <div className="lg:col-span-2 mt-1 flex flex-wrap gap-3">
-          <Link
-            href="/zh/lessons/s01/"
-            className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 sm:text-base"
-          >
-            <span>从 s01 · The Agent Loop 开始</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/zh/compare/?from=s01&to=s02"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-orange-500/40 sm:text-base"
-          >
-            <GitCompare className="h-4 w-4 text-orange-500" />
-            <span>浏览 Commit Diff</span>
-          </Link>
-        </div>
       </section>
 
       {/* Core Pattern */}
