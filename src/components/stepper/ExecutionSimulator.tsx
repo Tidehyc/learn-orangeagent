@@ -191,7 +191,7 @@ export function ExecutionSimulator({
       {/* Main Theater: Live messages[] on Left + Runtime State on Right */}
       <div className="grid grid-cols-1 divide-y divide-[var(--border-color)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         {/* Left: Live messages[] array */}
-        <div className="min-w-0 space-y-3 p-4 sm:p-6 lg:col-span-7">
+        <div className="min-w-0 space-y-3 p-4 sm:p-6 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="whitespace-nowrap font-mono text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               messages[]（实时上下文数组 · {currentStep?.messages.length ?? 0} 条）
@@ -237,7 +237,7 @@ export function ExecutionSimulator({
         </div>
 
         {/* Right: Runtime State & Explanation */}
-        <div className="flex flex-col justify-between min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-5">
+        <div className="flex flex-col justify-between min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-6">
           <div className="space-y-4">
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)]/40 p-4">
               <div className="text-sm font-semibold text-[var(--text-primary)]">

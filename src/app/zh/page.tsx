@@ -6,9 +6,10 @@ import { ExecutionSimulator } from '@/components/stepper/ExecutionSimulator';
 
 export default function ZhHomePage() {
   return (
-    <main className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-8 sm:py-16">
+    <main className="mx-auto max-w-[1440px] space-y-14 px-4 py-10 sm:px-8 sm:py-14">
       {/* Hero */}
-      <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-12">
+      <section className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:p-12">
+        <div>
         <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-[13px] font-medium text-orange-700 dark:text-orange-400">
           <Flame className="h-3.5 w-3.5" />
           <span>全 13 课（s01–s13）与 14 个 Git 里程碑源码对比已就绪</span>
@@ -22,7 +23,8 @@ export default function ZhHomePage() {
           可运行项目作为参考实现，并与 OpenAI Codex CLI（<code>codex-rs</code>）逐层对照。
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-2.5 font-mono text-[13px] sm:text-sm">
+        </div>
+        <div className="grid grid-cols-2 gap-3 font-mono text-[13px] sm:text-sm">
           {[
             '12.74 MB 单二进制',
             '8.64 ms 冷启动',
@@ -31,14 +33,14 @@ export default function ZhHomePage() {
           ].map((badge) => (
             <span
               key={badge}
-              className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3.5 py-1.5 text-[var(--text-primary)]"
+              className="flex min-h-20 items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-4 py-4 text-center font-semibold text-[var(--text-primary)]"
             >
               {badge}
             </span>
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-4">
+        <div className="lg:col-span-2 mt-1 flex flex-wrap gap-3">
           <Link
             href="/zh/lessons/s01/"
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 sm:text-base"
@@ -57,7 +59,7 @@ export default function ZhHomePage() {
       </section>
 
       {/* Core Pattern */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[0.85fr_1.3fr]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[0.8fr_1.5fr]">
         <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-8">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-orange-700 dark:text-orange-400">
@@ -72,6 +74,21 @@ export default function ZhHomePage() {
               <code>messages[]</code> 喂给模型，只要返回了 <code>tool_calls</code> 就执行工具并回填结果，直到模型输出纯文本收口。
             </p>
           </div>
+          <ol className="mt-6 space-y-3">
+            {[
+              ['喂上下文', '把 messages[] 整体发给模型'],
+              ['看返回', '有 tool_calls 就进入工具执行'],
+              ['回填结果', '工具输出追加回 messages[] 再循环'],
+              ['收口', '模型输出纯文本，本轮结束'],
+            ].map(([title, desc], i) => (
+              <li key={title} className="flex gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)]/60 px-4 py-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 font-mono text-[13px] font-bold text-white">{i + 1}</span>
+                <span className="text-sm leading-6 text-[var(--text-secondary)]">
+                  <strong className="text-[var(--text-primary)]">{title}</strong> · {desc}
+                </span>
+              </li>
+            ))}
+          </ol>
           <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] p-4 font-mono text-[13px] leading-6 text-[var(--text-primary)]">
             <pre className="overflow-x-auto">{LESSON_S01.coreSkeleton}</pre>
           </div>
