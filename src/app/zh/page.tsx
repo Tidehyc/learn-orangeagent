@@ -6,10 +6,10 @@ import { ExecutionSimulator } from '@/components/stepper/ExecutionSimulator';
 
 export default function ZhHomePage() {
   return (
-    <main className="mx-auto max-w-6xl space-y-16 px-4 py-12 sm:px-8 sm:py-16">
+    <main className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-8 sm:py-16">
       {/* Hero */}
-      <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-8 sm:p-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400">
+      <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-12">
+        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-[13px] font-medium text-orange-700 dark:text-orange-400">
           <Flame className="h-3.5 w-3.5" />
           <span>全 13 课（s01–s13）与 14 个 Git 里程碑源码对比已就绪</span>
         </div>
@@ -22,7 +22,7 @@ export default function ZhHomePage() {
           可运行项目作为参考实现，并与 OpenAI Codex CLI（<code>codex-rs</code>）逐层对照。
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-2.5 font-mono text-xs sm:text-sm">
+        <div className="mt-6 flex flex-wrap gap-2.5 font-mono text-[13px] sm:text-sm">
           {[
             '12.74 MB 单二进制',
             '8.64 ms 冷启动',
@@ -57,10 +57,10 @@ export default function ZhHomePage() {
       </section>
 
       {/* Core Pattern */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.15fr]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[0.85fr_1.3fr]">
         <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-8">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">
+            <div className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-orange-700 dark:text-orange-400">
               <Terminal className="h-4 w-4" />
               <span>CORE PATTERN</span>
             </div>
@@ -72,7 +72,7 @@ export default function ZhHomePage() {
               <code>messages[]</code> 喂给模型，只要返回了 <code>tool_calls</code> 就执行工具并回填结果，直到模型输出纯文本收口。
             </p>
           </div>
-          <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] p-4 font-mono text-xs leading-6 text-[var(--text-primary)]">
+          <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] p-4 font-mono text-[13px] leading-6 text-[var(--text-primary)]">
             <pre className="overflow-x-auto">{LESSON_S01.coreSkeleton}</pre>
           </div>
         </div>
@@ -112,12 +112,12 @@ export default function ZhHomePage() {
                     <Link key={item.id} href={`/zh/lessons/${item.id}/`}>
                       <div className="flex h-full flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 transition-colors hover:border-orange-500/60">
                         <div>
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-mono text-sm font-bold text-orange-600 dark:text-orange-400">
+                          <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-mono text-sm font-bold text-orange-700 dark:text-orange-400">
                               {item.id}
                             </span>
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${layer.badgeClasses}`}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[13px] font-medium ${layer.badgeClasses}`}
                             >
                               <Layers className="h-3 w-3" />
                               {layer.shortTitle}
@@ -127,7 +127,7 @@ export default function ZhHomePage() {
                             {item.title}
                           </h4>
                         </div>
-                        <div className="mt-4 flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
+                        <div className="mt-4 flex items-center justify-between font-mono text-[13px] text-[var(--text-secondary)]">
                           <span>已上线 · 点击进入</span>
                           <ArrowRight className="h-3.5 w-3.5 text-orange-500" />
                         </div>
@@ -154,7 +154,7 @@ export default function ZhHomePage() {
           </div>
           <Link
             href="/zh/layers/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 hover:underline dark:text-orange-400"
           >
             <span>查看完整架构矩阵</span>
             <ArrowRight className="h-4 w-4" />
@@ -169,14 +169,14 @@ export default function ZhHomePage() {
               className={`rounded-2xl border bg-[var(--bg-secondary)] p-5 transition-colors ${layer.borderClasses}`}
             >
               <span
-                className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${layer.badgeClasses}`}
+                className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-[13px] font-semibold ${layer.badgeClasses}`}
               >
                 {layer.id}
               </span>
               <h3 className="mt-3 text-sm font-bold text-[var(--text-primary)]">
                 {layer.shortTitle}
               </h3>
-              <p className="mt-1.5 text-xs leading-5 text-[var(--text-secondary)]">
+              <p className="mt-1.5 text-[13px] leading-5 text-[var(--text-secondary)]">
                 {layer.description}
               </p>
             </Link>

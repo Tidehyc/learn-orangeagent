@@ -28,7 +28,7 @@ export default function LayersPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${layer.badgeClasses}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] font-semibold ${layer.badgeClasses}`}
                     >
                       <Layers className="h-3.5 w-3.5" />
                       {layer.id}
@@ -46,7 +46,7 @@ export default function LayersPage() {
                   {layer.crates.map((crateName) => (
                     <span
                       key={crateName}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1 font-mono text-xs text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1 font-mono text-[13px] text-[var(--text-primary)]"
                     >
                       <Box className="h-3.5 w-3.5 text-orange-500" />
                       {crateName}
@@ -63,7 +63,7 @@ export default function LayersPage() {
                     className="flex items-center justify-between rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)]/60 px-4 py-3 text-sm transition-colors hover:border-orange-500/50 hover:bg-[var(--bg-muted)]"
                   >
                     <div>
-                      <span className="font-mono text-xs font-bold text-orange-600 dark:text-orange-400">
+                      <span className="font-mono text-[13px] font-bold text-orange-700 dark:text-orange-400">
                         {lesson.id}
                       </span>
                       <div className="font-semibold text-[var(--text-primary)]">

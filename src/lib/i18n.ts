@@ -32,10 +32,10 @@ export interface UiDict {
 const ZH_DICT: UiDict = {
   brand: 'Learn OrangeAgent',
   nav: {
-    timeline: 'Timeline',
-    layers: 'Layers',
-    compare: 'Compare',
-    eval: 'Eval Lab',
+    timeline: '时间线',
+    layers: '分层架构',
+    compare: '源码对比',
+    eval: '评测实验室',
     github: 'GitHub',
     langZh: '中文',
     langEnSoon: 'EN (Soon)',

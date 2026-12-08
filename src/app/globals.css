@@ -66,3 +66,28 @@ code, pre, .font-mono {
   background: rgba(120, 113, 108, 0.35);
   border-radius: 9999px;
 }
+
+/* Prevent horizontal page overflow on narrow screens */
+html, body { overflow-x: clip; }
+img, pre, table { max-width: 100%; }
+
+/* Scrollbars adapt to theme (incl. dark) */
+.code-scroll, .overflow-auto, .overflow-x-auto, .overflow-y-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120,113,108,.55) transparent;
+}
+.dark .code-scroll, .dark .overflow-auto, .dark .overflow-x-auto, .dark .overflow-y-auto {
+  scrollbar-color: rgba(168,162,158,.45) transparent;
+}
+.code-scroll::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar { height: 8px; width: 8px; }
+.code-scroll::-webkit-scrollbar-track, .overflow-auto::-webkit-scrollbar-track,
+.overflow-x-auto::-webkit-scrollbar-track, .overflow-y-auto::-webkit-scrollbar-track { background: transparent; }
+.code-scroll::-webkit-scrollbar-thumb, .overflow-auto::-webkit-scrollbar-thumb,
+.overflow-x-auto::-webkit-scrollbar-thumb, .overflow-y-auto::-webkit-scrollbar-thumb {
+  background: rgba(120,113,108,.5); border-radius: 9999px;
+}
+.dark .code-scroll::-webkit-scrollbar-thumb, .dark .overflow-auto::-webkit-scrollbar-thumb,
+.dark .overflow-x-auto::-webkit-scrollbar-thumb, .dark .overflow-y-auto::-webkit-scrollbar-thumb {
+  background: rgba(168,162,158,.4);
+}

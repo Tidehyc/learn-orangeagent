@@ -31,7 +31,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
             <div className="text-base font-semibold text-[var(--text-primary)]">
               {dict.lesson.codexTitle}
             </div>
-            <div className="text-xs sm:text-sm text-[var(--text-secondary)]">
+            <div className="text-[13px] sm:text-sm text-[var(--text-secondary)]">
               {dict.lesson.codexSubtitle} · Pinned{' '}
               <code className="font-mono">{data.pinnedCommit.slice(0, 7)}</code>
             </div>
@@ -55,7 +55,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
                   href={link.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] hover:border-orange-500/50 hover:text-orange-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1.5 font-mono text-[13px] text-[var(--text-primary)] hover:border-orange-500/50 hover:text-orange-500"
                 >
                   <span>{link.label}</span>
                   <ExternalLink className="h-3.5 w-3.5 opacity-70" />
@@ -67,7 +67,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
               {data.keySymbols.map((sym) => (
                 <code
                   key={sym}
-                  className="rounded-md bg-[var(--bg-muted)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                  className="rounded-md bg-[var(--bg-muted)] px-2.5 py-0.5 font-mono text-[13px] text-[var(--text-secondary)]"
                 >
                   {sym}
                 </code>
@@ -101,12 +101,12 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
           </div>
 
           {/* Contrast table */}
-          <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
-            <table className="w-full text-left text-xs sm:text-sm">
+          <div className="code-scroll overflow-x-auto rounded-xl border border-[var(--border-color)]">
+            <table className="w-full min-w-[560px] text-left text-[13px] sm:text-sm">
               <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                 <tr>
                   <th className="px-4 py-3 font-semibold">对比维度</th>
-                  <th className="px-4 py-3 font-semibold text-orange-600 dark:text-orange-400">
+                  <th className="px-4 py-3 font-semibold text-orange-700 dark:text-orange-400">
                     OrangeAgent（参考实现）
                   </th>
                   <th className="px-4 py-3 font-semibold">

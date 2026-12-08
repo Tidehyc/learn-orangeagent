@@ -26,11 +26,11 @@ export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
                   <h3 className="text-base font-bold text-[var(--text-primary)]">
                     {kpi.label}
                   </h3>
-                  <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  <p className="mt-0.5 font-mono text-[13px] text-[var(--text-secondary)]">
                     {kpi.benchmark}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
                   {kpi.lowerIsBetter ? (
                     <TrendingDown className="h-3.5 w-3.5" />
                   ) : (
@@ -43,10 +43,10 @@ export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
               <div className="mt-5 space-y-3">
                 {/* Before bar */}
                 <div className="space-y-1">
-                  <div className="flex justify-between font-mono text-xs text-[var(--text-secondary)]">
+                  <div className="flex justify-between font-mono text-[13px] text-[var(--text-secondary)]">
                     <span>{kpi.beforeLabel}</span>
                     <span>
-                      {kpi.beforeValue} {kpi.unit}
+                      {kpi.beforeValue}{kpi.unit === '%' ? '' : ' '}{kpi.unit}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
@@ -59,10 +59,10 @@ export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
 
                 {/* After bar */}
                 <div className="space-y-1">
-                  <div className="flex justify-between font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  <div className="flex justify-between font-mono text-[13px] font-semibold text-[var(--text-primary)]">
                     <span>{kpi.afterLabel}</span>
-                    <span className="text-orange-600 dark:text-orange-400">
-                      {kpi.afterValue} {kpi.unit}
+                    <span className="text-orange-700 dark:text-orange-400">
+                      {kpi.afterValue}{kpi.unit === '%' ? '' : ' '}{kpi.unit}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
@@ -75,7 +75,7 @@ export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3 font-mono text-xs text-[var(--text-secondary)]">
+            <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3 font-mono text-[13px] text-[var(--text-secondary)]">
               <span>验证提交</span>
               <span className="rounded bg-[var(--bg-muted)] px-2 py-0.5 text-[var(--text-primary)]">
                 {kpi.commitRef}

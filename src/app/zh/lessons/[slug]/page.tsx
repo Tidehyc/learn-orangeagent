@@ -127,11 +127,11 @@ export default async function LessonPage({
             {prev ? (
               <Link
                 href={`/zh/lessons/${prev.id}/`}
-                className="group flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-xs hover:border-orange-500/50"
+                className="group flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-[13px] hover:border-orange-500/50"
               >
                 <ArrowLeft className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-orange-500" />
                 <div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">
+                  <div className="text-[13px] text-[var(--text-secondary)]">
                     上一课
                   </div>
                   <div className="font-semibold text-[var(--text-primary)]">
@@ -146,10 +146,10 @@ export default async function LessonPage({
             {next ? (
               <Link
                 href={`/zh/lessons/${next.id}/`}
-                className="group flex items-center justify-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-right text-xs hover:border-orange-500/50"
+                className="group flex items-center justify-end gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-right text-[13px] hover:border-orange-500/50"
               >
                 <div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">
+                  <div className="text-[13px] text-[var(--text-secondary)]">
                     下一课
                   </div>
                   <div className="font-semibold text-[var(--text-primary)]">

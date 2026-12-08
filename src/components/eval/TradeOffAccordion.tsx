@@ -42,7 +42,7 @@ export function TradeOffAccordion({ items }: TradeOffAccordionProps) {
             {isOpen && (
               <div className="space-y-4 border-t border-[var(--border-color)] bg-[var(--bg-muted)]/30 px-6 py-5 text-sm leading-7">
                 <div>
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                  <span className="font-semibold text-orange-700 dark:text-orange-400">
                     架构决策：
                   </span>
                   <span className="text-[var(--text-primary)]">{item.decision}</span>

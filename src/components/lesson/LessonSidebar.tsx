@@ -21,7 +21,7 @@ export function LessonSidebar({
     <div className="space-y-7">
       {LEARNING_STAGES.map((stage) => (
         <div key={stage.id}>
-          <div className="mb-2.5 px-3 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="mb-2.5 px-3 text-[13px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             {stage.title}
           </div>
           <ul className="space-y-1">
@@ -34,16 +34,16 @@ export function LessonSidebar({
                 return (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] text-[var(--text-secondary)]/50"
+                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] text-[var(--text-secondary)]"
                   >
                     <span className="flex items-center gap-3">
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-full ${layer.dotClasses} opacity-45`}
                       />
-                      <span className="font-mono text-xs">{item.id}</span>
+                      <span className="font-mono text-[13px]">{item.id}</span>
                       <span>{item.title}</span>
                     </span>
-                    <span className="ml-2 shrink-0 text-[11px]">Soon</span>
+                    <span className="ml-2 shrink-0 text-[13px]">Soon</span>
                   </li>
                 );
               }
@@ -55,14 +55,14 @@ export function LessonSidebar({
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] leading-snug transition-colors ${
                       active
-                        ? 'bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400'
+                        ? 'bg-orange-500/12 font-semibold text-orange-700 dark:text-orange-400'
                         : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span
                       className={`h-2.5 w-2.5 shrink-0 rounded-full ${layer.dotClasses}`}
                     />
-                    <span className="font-mono text-xs opacity-80">
+                    <span className="font-mono text-[13px] opacity-80">
                       {item.id}
                     </span>
                     <span>{item.title}</span>

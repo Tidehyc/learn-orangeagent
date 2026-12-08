@@ -17,13 +17,13 @@ interface ExecutionSimulatorProps {
 function roleBadgeStyle(role: SimMessageRole): string {
   switch (role) {
     case 'user':
-      return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
+      return 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30';
     case 'assistant':
-      return 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30';
+      return 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30';
     case 'tool_use':
-      return 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30';
+      return 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30';
     case 'tool_result':
-      return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
     case 'system':
       return 'bg-stone-500/15 text-stone-600 dark:text-stone-400 border-stone-500/30';
   }
@@ -77,12 +77,12 @@ export function ExecutionSimulator({
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-sm">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] bg-[var(--bg-muted)]/50 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] bg-[var(--bg-muted)]/50 px-4 py-4 sm:px-6">
         <div className="space-y-0.5">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
             {config.title}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
+          <p className="text-[13px] text-[var(--text-secondary)] sm:text-sm">
             {config.subtitle}
           </p>
         </div>
@@ -95,7 +95,7 @@ export function ExecutionSimulator({
               setStepIdx(0);
             }}
             aria-label="Reset simulator"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Reset</span>
@@ -124,7 +124,7 @@ export function ExecutionSimulator({
                 setPlaying((p) => !p);
               }
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
             style={{ backgroundColor: accentColor }}
           >
             {playing ? (
@@ -156,29 +156,29 @@ export function ExecutionSimulator({
       </div>
 
       {/* Horizontal Execution Stage Track */}
-      <div className="border-b border-[var(--border-color)] bg-[var(--bg-primary)]/40 px-6 py-3.5">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div className="border-b border-[var(--border-color)] bg-[var(--bg-primary)]/40 px-4 py-3.5 sm:px-6">
+        <div className="code-scroll flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
           {config.stages.map((stage, idx) => {
             const isActive = idx === currentStep?.activeStageIndex;
             const isPast = idx < (currentStep?.activeStageIndex ?? 0);
             return (
-              <div key={stage} className="flex items-center gap-2 sm:gap-3">
+              <div key={stage} className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <div
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
                     isActive
-                      ? 'border-orange-500 bg-orange-500/15 font-semibold text-orange-600 dark:text-orange-400'
+                      ? 'border-orange-500 bg-orange-500/15 font-semibold text-orange-700 dark:text-orange-400'
                       : isPast
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'
                   }`}
                 >
-                  <span className="font-mono text-[11px] opacity-75">
+                  <span className="font-mono text-[13px] ">
                     {idx + 1}
                   </span>
                   <span>{stage}</span>
                 </div>
                 {idx < config.stages.length - 1 && (
-                  <span className="text-xs text-[var(--text-secondary)]/50">
+                  <span className="text-[13px] text-[var(--text-secondary)]">
                     →
                   </span>
                 )}
@@ -191,12 +191,12 @@ export function ExecutionSimulator({
       {/* Main Theater: Live messages[] on Left + Runtime State on Right */}
       <div className="grid grid-cols-1 divide-y divide-[var(--border-color)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         {/* Left: Live messages[] array */}
-        <div className="space-y-3 p-6 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+        <div className="min-w-0 space-y-3 p-4 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="whitespace-nowrap font-mono text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               messages[]（实时上下文数组 · {currentStep?.messages.length ?? 0} 条）
             </span>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
+            <span className="whitespace-nowrap font-mono text-[13px] text-[var(--text-secondary)]">
               Step {safeIdx + 1} / {total}
             </span>
           </div>
@@ -214,21 +214,21 @@ export function ExecutionSimulator({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${roleBadgeStyle(msg.role)}`}
+                      className={`rounded border px-2 py-0.5 font-mono text-[13px] font-semibold ${roleBadgeStyle(msg.role)}`}
                     >
                       {msg.label}
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                    <span className="font-mono text-[13px] text-[var(--text-secondary)]">
                       messages[{i}]
                     </span>
                   </div>
                   {msg.isNew && (
-                    <span className="rounded bg-orange-500 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                    <span className="rounded bg-orange-500 px-1.5 py-0.5 font-mono text-[13px] font-bold text-white">
                       NEW
                     </span>
                   )}
                 </div>
-                <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs leading-6 text-[var(--text-primary)] sm:text-[13px]">
+                <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-[var(--text-primary)] sm:text-[13px]">
                   {msg.content}
                 </pre>
               </div>
@@ -237,7 +237,7 @@ export function ExecutionSimulator({
         </div>
 
         {/* Right: Runtime State & Explanation */}
-        <div className="flex flex-col justify-between space-y-5 p-6 lg:col-span-5">
+        <div className="flex flex-col justify-between min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-5">
           <div className="space-y-4">
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)]/40 p-4">
               <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -249,7 +249,7 @@ export function ExecutionSimulator({
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 运行时状态
               </div>
               {currentStep?.metrics.map((m, idx) => (
@@ -257,8 +257,8 @@ export function ExecutionSimulator({
                   key={`${m.label}-${idx}`}
                   className={`rounded-xl border px-4 py-3 ${metricToneStyle(m.tone)}`}
                 >
-                  <div className="text-xs font-medium opacity-80">{m.label}</div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold sm:text-sm">
+                  <div className="text-[13px] font-medium">{m.label}</div>
+                  <div className="mt-0.5 font-mono text-[13px] font-semibold sm:text-sm">
                     {m.value}
                   </div>
                 </div>
@@ -267,7 +267,7 @@ export function ExecutionSimulator({
           </div>
 
           {currentStep?.logLine && (
-            <div className="rounded-xl border border-[var(--border-color)] bg-stone-950 px-4 py-3 font-mono text-xs text-emerald-400">
+            <div className="rounded-xl border border-[var(--border-color)] bg-stone-950 px-4 py-3 font-mono text-[13px] text-emerald-400">
               $ {currentStep.logLine}
             </div>
           )}
@@ -276,7 +276,7 @@ export function ExecutionSimulator({
 
       {/* Footer Step Dots */}
       <div className="flex items-center justify-between border-t border-[var(--border-color)] bg-[var(--bg-muted)]/35 px-6 py-3">
-        <span className="text-xs text-[var(--text-secondary)]">
+        <span className="text-[13px] text-[var(--text-secondary)]">
           点击步进或 Auto-play 观察每轮循环如何驱动上下文生长
         </span>
         <div className="flex items-center gap-2">

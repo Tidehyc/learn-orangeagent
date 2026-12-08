@@ -69,9 +69,9 @@ export function LessonTabs({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors sm:text-sm ${
                 active
-                  ? 'bg-[var(--bg-secondary)] text-orange-600 shadow-xs dark:text-orange-400'
+                  ? 'bg-[var(--bg-secondary)] text-orange-700 shadow-xs dark:text-orange-400'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -193,7 +193,7 @@ export function LessonTabs({
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {lesson.tryIt.description}
               </p>
-              <pre className="mt-3 overflow-x-auto rounded-xl bg-stone-950 p-4 font-mono text-xs leading-6 text-emerald-400">
+              <pre className="mt-3 code-scroll overflow-x-auto rounded-xl bg-stone-950 p-4 font-mono text-[13px] leading-6 text-emerald-400">
                 {lesson.tryIt.commands.join('\n')}
               </pre>
             </section>
@@ -219,9 +219,9 @@ export function LessonTabs({
                   key={file.path}
                   type="button"
                   onClick={() => setSelectedFileIdx(idx)}
-                  className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
+                  className={`rounded-lg border px-3 py-1.5 font-mono text-[13px] transition-colors ${
                     selected
-                      ? 'border-orange-500 bg-orange-500/10 font-semibold text-orange-600 dark:text-orange-400'
+                      ? 'border-orange-500 bg-orange-500/10 font-semibold text-orange-700 dark:text-orange-400'
                       : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -251,7 +251,7 @@ export function LessonTabs({
             <ol className="mt-3 space-y-2 text-sm text-[var(--text-secondary)]">
               {lesson.deepDive.dataFlow.map((step, i) => (
                 <li key={i} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-500/15 font-mono text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-500/15 font-mono text-[13px] font-semibold text-orange-700 dark:text-orange-400">
                     {i + 1}
                   </span>
                   <span>{step}</span>
@@ -266,8 +266,8 @@ export function LessonTabs({
                 核心类型与 Trait 契约表
               </h2>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="code-scroll overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-[13px]">
                 <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">符号</th>
@@ -279,7 +279,7 @@ export function LessonTabs({
                 <tbody className="divide-y divide-[var(--border-color)]">
                   {lesson.deepDive.contracts.map((row) => (
                     <tr key={row.symbol}>
-                      <td className="px-4 py-2.5 font-mono font-medium text-orange-600 dark:text-orange-400">
+                      <td className="px-4 py-2.5 font-mono font-medium text-orange-700 dark:text-orange-400">
                         {row.symbol}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-[var(--text-secondary)]">
@@ -324,9 +324,9 @@ export function LessonTabs({
                     )}
                   </button>
                   {isOpen && (
-                    <div className="space-y-2 border-t border-[var(--border-color)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <div className="space-y-2 border-t border-[var(--border-color)] px-4 py-3 text-[13px] leading-relaxed text-[var(--text-secondary)]">
                       <div>
-                        <span className="font-semibold text-orange-600 dark:text-orange-400">
+                        <span className="font-semibold text-orange-700 dark:text-orange-400">
                           选型结论：
                         </span>
                         {item.choice}

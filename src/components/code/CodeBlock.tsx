@@ -42,7 +42,7 @@ export function CodeBlock({
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
           </div>
-          <span className="truncate font-mono text-xs text-[var(--text-secondary)]">
+          <span className="truncate font-mono text-[13px] text-[var(--text-secondary)]">
             {filename}
           </span>
         </div>
@@ -53,7 +53,7 @@ export function CodeBlock({
               href={githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-orange-500"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-orange-500"
             >
               <ExternalLink className="h-3 w-3" />
               <span className="hidden sm:inline">GitHub</span>
@@ -62,7 +62,7 @@ export function CodeBlock({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
           >
             {copied ? (
               <>
@@ -80,11 +80,11 @@ export function CodeBlock({
       </div>
 
       {/* Code body */}
-      <div className="code-scroll flex overflow-x-auto text-xs leading-6 sm:text-[13px]">
+      <div className="code-scroll flex overflow-x-auto text-[13px] leading-6 sm:text-[13px]">
         {showLineNumbers && (
           <div
             aria-hidden="true"
-            className="select-none border-r border-[var(--border-color)] bg-[var(--bg-muted)]/40 px-3 py-3 text-right font-mono text-[11px] leading-6 text-[var(--text-secondary)]/60"
+            className="select-none border-r border-[var(--border-color)] bg-[var(--bg-muted)]/40 px-3 py-3 text-right font-mono text-[13px] leading-6 text-[var(--text-secondary)]"
           >
             {lines.map((_, idx) => (
               <div key={idx}>{idx + 1}</div>

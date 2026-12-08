@@ -33,7 +33,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased selection:bg-orange-500/20 selection:text-orange-600 dark:selection:text-orange-300">
+      <body className="antialiased selection:bg-orange-500/20 selection:text-orange-700 dark:selection:text-orange-300">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

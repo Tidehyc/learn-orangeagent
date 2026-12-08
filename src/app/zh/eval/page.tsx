@@ -13,7 +13,7 @@ export default function EvalLabPage() {
     <main className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:px-8">
       {/* Header */}
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-8">
-        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-medium text-orange-600 dark:text-orange-400">
+        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-[13px] font-medium text-orange-700 dark:text-orange-400">
           <FlaskConical className="h-3.5 w-3.5" />
           <span>Evaluation-Driven Development (EDD)</span>
         </div>
@@ -59,7 +59,7 @@ export default function EvalLabPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1 font-mono text-xs font-bold text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1 font-mono text-[13px] font-bold text-white">
                     <Activity className="h-3.5 w-3.5" />
                     {ver.version}
                   </span>
@@ -71,7 +71,7 @@ export default function EvalLabPage() {
                   {ver.commits.map((sha) => (
                     <span
                       key={sha}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--border-color)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                      className="inline-flex items-center gap-1 rounded border border-[var(--border-color)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[13px] text-[var(--text-secondary)]"
                     >
                       <GitCommit className="h-3 w-3" />
                       {sha}
@@ -92,7 +92,7 @@ export default function EvalLabPage() {
               </ul>
 
               <div className="mt-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-sm text-[var(--text-primary)]">
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                   实测结果：
                 </span>
                 {ver.outcome}
@@ -113,17 +113,17 @@ export default function EvalLabPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)]">
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs sm:text-sm">
+        <div className="code-scroll max-h-[75vh] overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)]">
+          <table className="w-full min-w-[860px] border-separate border-spacing-0 text-left text-[13px] sm:text-sm">
             <thead>
-              <tr className="border-b border-[var(--border-color)] bg-[var(--bg-muted)] text-[var(--text-primary)]">
-                <th className="px-4 py-3 font-semibold">工程维度</th>
+              <tr className="text-[var(--text-primary)] [&>th]:sticky [&>th]:top-0 [&>th]:z-20 [&>th]:border-b [&>th]:border-[var(--border-color)] [&>th]:bg-[var(--bg-muted)]">
+                <th className="left-0 z-30 min-w-[150px] whitespace-nowrap px-4 py-3 font-semibold" style={{position:'sticky'}}>工程维度</th>
                 <th className="px-4 py-3 font-semibold">Pi</th>
                 <th className="px-4 py-3 font-semibold">CodeFlow</th>
                 <th className="px-4 py-3 font-semibold">Codex</th>
                 <th className="px-4 py-3 font-semibold">OpenCode</th>
                 <th className="px-4 py-3 font-semibold">Claude Code</th>
-                <th className="px-4 py-3 font-bold text-orange-600 dark:text-orange-400">
+                <th className="px-4 py-3 font-bold text-orange-700 dark:text-orange-400">
                   OrangeAgent
                 </th>
               </tr>
@@ -131,14 +131,14 @@ export default function EvalLabPage() {
             <tbody className="divide-y divide-[var(--border-color)]">
               {AGENT_MATRIX.map((row) => (
                 <tr key={row.dimension} className="align-top">
-                  <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
+                  <td className="sticky left-0 z-10 min-w-[150px] break-keep bg-[var(--bg-secondary)] px-4 py-3 font-semibold text-[var(--text-primary)]">
                     {row.dimension}
                   </td>
-                  <td className="px-4 py-3 text-[var(--text-secondary)]">{row.pi}</td>
-                  <td className="px-4 py-3 text-[var(--text-secondary)]">{row.codeFlow}</td>
-                  <td className="px-4 py-3 text-[var(--text-secondary)]">{row.codex}</td>
-                  <td className="px-4 py-3 text-[var(--text-secondary)]">{row.openCode}</td>
-                  <td className="px-4 py-3 text-[var(--text-secondary)]">{row.claudeCode}</td>
+                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{row.pi}</td>
+                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{row.codeFlow}</td>
+                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{row.codex}</td>
+                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{row.openCode}</td>
+                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{row.claudeCode}</td>
                   <td className="bg-orange-500/5 px-4 py-3 font-medium text-[var(--text-primary)]">
                     {row.orangeAgent}
                   </td>

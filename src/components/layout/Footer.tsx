@@ -11,9 +11,9 @@ export function Footer() {
           <p className="font-medium text-[var(--text-primary)]">
             {dict.brand} — {dict.footer.tagline}
           </p>
-          <p className="mt-1 text-xs">{dict.footer.repoNote}</p>
+          <p className="mt-1 text-[13px]">{dict.footer.repoNote}</p>
         </div>
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-4 text-[13px]">
           <Link href="/zh/timeline/" className="hover:text-orange-500">
             Timeline
           </Link>

@@ -24,8 +24,8 @@ export function LessonHeader({
 
   return (
     <header className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
-        <span className="rounded-lg bg-orange-500/15 px-3 py-1 font-mono font-semibold text-orange-600 dark:text-orange-400">
+      <div className="flex flex-wrap items-center gap-2.5 text-[13px] sm:text-sm">
+        <span className="rounded-lg bg-orange-500/15 px-3 py-1 font-mono font-semibold text-orange-700 dark:text-orange-400">
           {lesson.id}
         </span>
         <span
@@ -51,7 +51,7 @@ export function LessonHeader({
       </div>
 
       <div className="space-y-2.5">
-        <p className="font-mono text-sm font-medium italic text-orange-600 dark:text-orange-400">
+        <p className="font-mono text-sm font-medium italic text-orange-700 dark:text-orange-400">
           “{lesson.motto}”
         </p>
         <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
@@ -67,7 +67,7 @@ export function LessonHeader({
         {lesson.keySymbols.map((sym) => (
           <code
             key={sym}
-            className="rounded-md border border-[var(--border-color)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
+            className="rounded-md border border-[var(--border-color)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-[13px] text-[var(--text-primary)]"
           >
             {sym}
           </code>
@@ -79,7 +79,7 @@ export function LessonHeader({
         <div className="flex items-start gap-3">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-orange-500" />
           <div>
-            <span className="font-semibold text-orange-600 dark:text-orange-400">
+            <span className="font-semibold text-orange-700 dark:text-orange-400">
               核心洞察：
             </span>
             <span className="text-[var(--text-primary)]">
@@ -96,7 +96,7 @@ export function LessonHeader({
             <Link
               key={ref.title}
               href="/zh/eval/"
-              className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[13px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
             >
               <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-semibold">
                 {ref.version}

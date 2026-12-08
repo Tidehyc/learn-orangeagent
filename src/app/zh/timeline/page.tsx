@@ -40,21 +40,21 @@ export default function TimelinePage() {
               <article className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-sm font-bold text-orange-600 dark:text-orange-400">
+                    <span className="font-mono text-sm font-bold text-orange-700 dark:text-orange-400">
                       {m.id}
                     </span>
                     <span
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium ${layer.badgeClasses}`}
+                      className={`rounded-md border px-2 py-0.5 text-[13px] font-medium ${layer.badgeClasses}`}
                     >
                       {layer.shortTitle}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1 font-mono text-[13px] text-[var(--text-secondary)]">
                       <GitCommit className="h-3.5 w-3.5" />
                       {m.commitShort} · {m.commitDate}
                     </span>
                   </div>
 
-                  <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="font-mono text-[13px] font-semibold text-[var(--text-primary)]">
                     {m.rustLoc.toLocaleString()} Rust LOC
                   </span>
                 </div>
@@ -62,7 +62,7 @@ export default function TimelinePage() {
                 <h2 className="mt-2.5 text-lg font-semibold text-[var(--text-primary)]">
                   {m.title}
                 </h2>
-                <p className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
+                <p className="mt-1 font-mono text-[13px] text-[var(--text-secondary)]">
                   {m.commitSubject}
                 </p>
 
@@ -79,7 +79,7 @@ export default function TimelinePage() {
                     {m.crates.map((c) => (
                       <span
                         key={c}
-                        className="rounded border border-[var(--border-color)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                        className="rounded border border-[var(--border-color)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[13px] text-[var(--text-secondary)]"
                       >
                         {c}
                       </span>
@@ -90,7 +90,7 @@ export default function TimelinePage() {
                     {idx > 0 && (
                       <Link
                         href={`/zh/compare/?from=${prevId}&to=${m.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-orange-500/40"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] px-3 py-1.5 text-[13px] font-medium text-[var(--text-primary)] hover:border-orange-500/40"
                       >
                         <GitCompare className="h-3.5 w-3.5" />
                         <span>Diff ({prevId}→{m.id})</span>
@@ -99,7 +99,7 @@ export default function TimelinePage() {
                     {lesson && (
                       <Link
                         href={`/zh/lessons/${lesson.id}/`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-orange-500/10 px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-500/20 dark:text-orange-400"
+                        className="inline-flex items-center gap-1 rounded-lg bg-orange-500/10 px-3 py-1.5 text-[13px] font-semibold text-orange-700 hover:bg-orange-500/20 dark:text-orange-400"
                       >
                         <span>{lesson.id}: {lesson.title}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
