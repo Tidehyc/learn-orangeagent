@@ -3,23 +3,28 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, List } from 'lucide-react';
-import { LEARNING_STAGES, getLayerMeta } from '@/lib/layers';
+import { getLearningStages, getLayerMeta } from '@/lib/layers';
+import { getDict, type Locale } from '@/lib/i18n';
 
 interface LessonSidebarProps {
   activeSlug: string;
   availableSlugs?: string[];
+  locale?: Locale;
 }
 
 export function LessonSidebar({
   activeSlug,
   availableSlugs,
+  locale = 'zh',
 }: LessonSidebarProps) {
+  const dict = getDict(locale);
+  const stages = getLearningStages(locale);
   const [mobileOpen, setMobileOpen] = useState(false);
   const availableSet = availableSlugs ? new Set(availableSlugs) : null;
 
   const content = (
     <div className="space-y-7">
-      {LEARNING_STAGES.map((stage) => (
+      {stages.map((stage) => (
         <div key={stage.id}>
           <div className="mb-2.5 px-3 text-[13px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             {stage.title}
@@ -51,7 +56,7 @@ export function LessonSidebar({
               return (
                 <li key={item.id}>
                   <Link
-                    href={`/zh/lessons/${item.id}/`}
+                    href={`/${locale}/lessons/${item.id}/`}
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] leading-snug transition-colors ${
                       active
@@ -86,7 +91,7 @@ export function LessonSidebar({
         >
           <span className="flex items-center gap-2">
             <List className="h-4 w-4 text-orange-500" />
-            <span>课程目录（{activeSlug} / 13 课）</span>
+            <span>{dict.lesson.sidebarDrawerLabel(activeSlug)}</span>
           </span>
           {mobileOpen ? (
             <ChevronDown className="h-4 w-4" />

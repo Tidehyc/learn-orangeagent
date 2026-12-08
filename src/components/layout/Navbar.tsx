@@ -5,35 +5,59 @@ import { usePathname } from 'next/navigation';
 import { Sun, Moon, Github, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from './ThemeProvider';
-import { getDict } from '@/lib/i18n';
+import { getDict, type Locale } from '@/lib/i18n';
 
-const dict = getDict('zh');
+function getNavLinks(locale: Locale) {
+  const dict = getDict(locale);
+  const prefix = `/${locale}`;
+  return [
+    { href: `${prefix}/`, label: dict.nav.home, sub: 'Home', exact: true },
+    {
+      href: `${prefix}/lessons/s01/`,
+      label: dict.nav.lessons,
+      sub: 'Lessons',
+      match: `${prefix}/lessons/`,
+    },
+    { href: `${prefix}/timeline/`, label: dict.nav.timeline, sub: 'Timeline' },
+    { href: `${prefix}/layers/`, label: dict.nav.layers, sub: 'Layers' },
+    { href: `${prefix}/compare/`, label: dict.nav.compare, sub: 'Compare' },
+    { href: `${prefix}/eval/`, label: dict.nav.eval, sub: 'Eval Lab' },
+  ];
+}
 
-const NAV_LINKS = [
-  { href: '/zh/', label: '首页', sub: 'Home', exact: true },
-  { href: '/zh/lessons/s01/', label: '课程', sub: 'Lessons', match: '/zh/lessons/' },
-  { href: '/zh/timeline/', label: dict.nav.timeline, sub: 'Timeline' },
-  { href: '/zh/layers/', label: dict.nav.layers, sub: 'Layers' },
-  { href: '/zh/compare/', label: dict.nav.compare, sub: 'Compare' },
-  { href: '/zh/eval/', label: dict.nav.eval, sub: 'Eval Lab' },
-];
+function switchLocalePath(pathname: string | null, target: Locale): string {
+  if (!pathname) return `/${target}/`;
+  if (/^\/(zh|en)(\/|$)/.test(pathname)) {
+    const replaced = pathname.replace(/^\/(zh|en)(?=\/|$)/, `/${target}`);
+    return replaced.endsWith('/') ? replaced : `${replaced}/`;
+  }
+  return `/${target}/`;
+}
 
-function isActive(pathname: string | null, item: (typeof NAV_LINKS)[number]) {
+function isActive(
+  pathname: string | null,
+  item: ReturnType<typeof getNavLinks>[number],
+) {
   if (!pathname) return false;
   if ('exact' in item && item.exact) return pathname === item.href;
   return pathname.startsWith('match' in item && item.match ? item.match : item.href);
 }
 
-export function Navbar() {
+export function Navbar({ locale = 'zh' }: { locale?: Locale }) {
+  const dict = getDict(locale);
+  const navLinks = getNavLinks(locale);
   const pathname = usePathname();
   const { theme, toggleTheme, mounted } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const zhHref = switchLocalePath(pathname, 'zh');
+  const enHref = switchLocalePath(pathname, 'en');
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link
-          href="/zh/"
+          href={`/${locale}/`}
           className="flex items-center gap-2 font-semibold tracking-tight text-[var(--text-primary)]"
         >
           <svg
@@ -78,8 +102,8 @@ export function Navbar() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="主导航">
-          {NAV_LINKS.map((item) => {
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={locale === 'en' ? 'Main navigation' : '主导航'}>
+          {navLinks.map((item) => {
             const active = isActive(pathname, item);
             return (
               <Link
@@ -102,14 +126,29 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <div
             className="hidden items-center rounded-md border border-[var(--border-color)] bg-[var(--bg-muted)] p-0.5 text-[13px] sm:flex"
-            title="英文版筹备中，敬请期待（English version coming soon）"
+            role="group"
+            aria-label={locale === 'en' ? 'Language switcher' : '语言切换'}
           >
-            <span className="rounded bg-[var(--bg-secondary)] px-2 py-0.5 font-medium text-[var(--text-primary)] shadow-xs">
+            <Link
+              href={zhHref}
+              className={`rounded px-2 py-0.5 transition-colors ${
+                locale === 'zh'
+                  ? 'bg-[var(--bg-secondary)] font-medium text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
               {dict.nav.langZh}
-            </span>
-            <span aria-disabled="true" title="英文版筹备中，敬请期待" className="cursor-not-allowed px-2 py-0.5 text-[var(--text-secondary)]">
-              {dict.nav.langEnSoon}
-            </span>
+            </Link>
+            <Link
+              href={enHref}
+              className={`rounded px-2 py-0.5 transition-colors ${
+                locale === 'en'
+                  ? 'bg-[var(--bg-secondary)] font-medium text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {dict.nav.langEn}
+            </Link>
           </div>
 
           <button
@@ -156,7 +195,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="border-t border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 lg:hidden">
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => {
+            {navLinks.map((item) => {
               const active = isActive(pathname, item);
               return (
                 <Link
@@ -175,6 +214,30 @@ export function Navbar() {
                 </Link>
               );
             })}
+            <div className="mt-2 flex items-center gap-2 border-t border-[var(--border-color)] pt-2 sm:hidden">
+              <Link
+                href={zhHref}
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-md px-3 py-1.5 text-[13px] ${
+                  locale === 'zh'
+                    ? 'bg-orange-500/10 font-semibold text-orange-700 dark:text-orange-400'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {dict.nav.langZh}
+              </Link>
+              <Link
+                href={enHref}
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-md px-3 py-1.5 text-[13px] ${
+                  locale === 'en'
+                    ? 'bg-orange-500/10 font-semibold text-orange-700 dark:text-orange-400'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {dict.nav.langEn}
+              </Link>
+            </div>
           </div>
         </div>
       )}

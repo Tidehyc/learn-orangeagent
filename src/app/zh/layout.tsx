@@ -8,9 +8,9 @@ export default function ZhLayout({
 }>) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar />
+      <Navbar locale="zh" />
       <div className="flex-1">{children}</div>
-      <Footer />
+      <Footer locale="zh" />
     </div>
   );
 }

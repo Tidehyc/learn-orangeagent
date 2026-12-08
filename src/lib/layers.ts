@@ -1,3 +1,5 @@
+import type { Locale } from './i18n';
+
 export type LayerId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 
 export interface LayerMeta {
@@ -81,8 +83,80 @@ export const LAYERS: LayerMeta[] = [
   },
 ];
 
-export function getLayerMeta(id: LayerId): LayerMeta {
-  const found = LAYERS.find((l) => l.id === id);
+export const LAYERS_EN: LayerMeta[] = [
+  {
+    id: 'L1',
+    title: 'L1 · Core Loop & Tool Kernel',
+    shortTitle: 'Core Loop',
+    description: 'SSE streaming protocol, VCR deterministic replay, ReAct loop, concurrent tool batching, and the 6+2 core toolset',
+    colorName: 'blue',
+    hex: '#3b82f6',
+    badgeClasses:
+      'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25',
+    borderClasses: 'border-blue-500/30 hover:border-blue-500/60',
+    dotClasses: 'bg-blue-500',
+    crates: ['orangeagent-ai', 'orangeagent-core', 'orangeagent-harness'],
+  },
+  {
+    id: 'L2',
+    title: 'L2 · Storage, Scheduling & Memory',
+    shortTitle: 'Storage & Ops',
+    description: 'Append-only JSONL session tree, dual-pool concurrency scheduler, flock re-entrancy guard, and SQLite WAL FTS5 index',
+    colorName: 'emerald',
+    hex: '#10b981',
+    badgeClasses:
+      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25',
+    borderClasses: 'border-emerald-500/30 hover:border-emerald-500/60',
+    dotClasses: 'bg-emerald-500',
+    crates: ['orangeagent-spine', 'orangeagent-cli'],
+  },
+  {
+    id: 'L3',
+    title: 'L3 · Context & Cache Engine',
+    shortTitle: 'Context & Cache',
+    description: '4-breakpoint Anthropic prompt caching, static prefix guard, 30KB spill-to-disk pointers, and 75% atomic compaction',
+    colorName: 'purple',
+    hex: '#a855f7',
+    badgeClasses:
+      'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/25',
+    borderClasses: 'border-purple-500/30 hover:border-purple-500/60',
+    dotClasses: 'bg-purple-500',
+    crates: ['orangeagent-ai', 'orangeagent-context'],
+  },
+  {
+    id: 'L4',
+    title: 'L4 · OS Sandbox & Time Machine',
+    shortTitle: 'Safety & Rollback',
+    description: 'Zero-unsafe Linux Landlock/Seccomp & macOS Seatbelt, tri-state async approvals, and Shadow-Git rollback',
+    colorName: 'amber',
+    hex: '#f59e0b',
+    badgeClasses:
+      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25',
+    borderClasses: 'border-amber-500/30 hover:border-amber-500/60',
+    dotClasses: 'bg-amber-500',
+    crates: ['orangeagent-sandbox', 'orangeagent-harness', 'orangeagent-cli'],
+  },
+  {
+    id: 'L5',
+    title: 'L5 · Extensions & Multi-Client',
+    shortTitle: 'Extensions & ACP',
+    description: 'Dual-mode Subagent & Worktree isolation, Skills/Hooks/BM25 MCP/LSP, Daemon mode, and ACP IDE protocol',
+    colorName: 'rose',
+    hex: '#f43f5e',
+    badgeClasses:
+      'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
+    borderClasses: 'border-rose-500/30 hover:border-rose-500/60',
+    dotClasses: 'bg-rose-500',
+    crates: ['orangeagent-harness', 'orangeagent-spine', 'orangeagent-cli'],
+  },
+];
+
+export function getLayers(locale: Locale = 'zh'): LayerMeta[] {
+  return locale === 'en' ? LAYERS_EN : LAYERS;
+}
+
+export function getLayerMeta(id: LayerId, locale: Locale = 'zh'): LayerMeta {
+  const found = getLayers(locale).find((l) => l.id === id);
   if (!found) {
     throw new Error(`Unknown layer id: ${id}`);
   }
@@ -146,3 +220,34 @@ export const LEARNING_STAGES: LearningStage[] = [
     ],
   },
 ];
+
+export const LEARNING_STAGES_EN: LearningStage[] = [
+  {
+    id: 'stage-1',
+    title: 'Stage 1 · Minimal Kernel',
+    description: 'Start from the ReAct loop, then add structured tools and streaming replay',
+    items: LEARNING_STAGES[0].items,
+  },
+  {
+    id: 'stage-2',
+    title: 'Stage 2 · Memory & Context',
+    description: 'Tree-structured sessions, prefix caching, on-demand memory, and atomic compaction',
+    items: LEARNING_STAGES[1].items,
+  },
+  {
+    id: 'stage-3',
+    title: 'Stage 3 · Safety & Time Machine',
+    description: 'Kernel sandbox isolation, async approval flow, and synchronous rollback',
+    items: LEARNING_STAGES[2].items,
+  },
+  {
+    id: 'stage-4',
+    title: 'Stage 4 · Collaboration & Extensions',
+    description: 'Subagent worktree isolation, Skills/Hooks/MCP, and persistent daemon',
+    items: LEARNING_STAGES[3].items,
+  },
+];
+
+export function getLearningStages(locale: Locale = 'zh'): LearningStage[] {
+  return locale === 'en' ? LEARNING_STAGES_EN : LEARNING_STAGES;
+}

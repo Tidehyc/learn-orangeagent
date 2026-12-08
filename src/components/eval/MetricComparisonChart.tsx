@@ -2,12 +2,15 @@
 
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { EvalKpi } from '@/types/eval';
+import { getDict, type Locale } from '@/lib/i18n';
 
 interface MetricComparisonChartProps {
   kpis: EvalKpi[];
+  locale?: Locale;
 }
 
-export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
+export function MetricComparisonChart({ kpis, locale = 'zh' }: MetricComparisonChartProps) {
+  const dict = getDict(locale);
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {kpis.map((kpi) => {
@@ -76,7 +79,7 @@ export function MetricComparisonChart({ kpis }: MetricComparisonChartProps) {
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3 font-mono text-[13px] text-[var(--text-secondary)]">
-              <span>验证提交</span>
+              <span>{dict.eval.verifiedCommit}</span>
               <span className="rounded bg-[var(--bg-muted)] px-2 py-0.5 text-[var(--text-primary)]">
                 {kpi.commitRef}
               </span>

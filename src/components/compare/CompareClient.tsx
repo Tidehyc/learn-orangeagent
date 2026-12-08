@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowLeftRight, Columns2, FileCode2, GitCommit, Rows3 } from 'lucide-react';
 import manifest from '@/data/generated/manifest.json';
 import { computeDiff } from '@/lib/diff';
+import type { Locale } from '@/lib/i18n';
 
 interface SnapshotFileEntry {
   content: string;
@@ -51,7 +52,8 @@ function safeMilestone(value: string | null, fallback: string): string {
   return fallback;
 }
 
-export function CompareClient() {
+export function CompareClient({ locale = 'zh' }: { locale?: Locale }) {
+  const isEn = locale === 'en';
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -97,7 +99,13 @@ export function CompareClient() {
     Promise.all(
       needed.map(async (id) => {
         const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/data/snapshots/${id}.json`);
-        if (!res.ok) throw new Error(`加载快照 ${id} 失败 (${res.status})`);
+        if (!res.ok) {
+          throw new Error(
+            isEn
+              ? `Failed to load snapshot ${id} (${res.status})`
+              : `加载快照 ${id} 失败 (${res.status})`,
+          );
+        }
         const json = (await res.json()) as SnapshotPayload;
         return [id, json] as const;
       }),
@@ -112,7 +120,13 @@ export function CompareClient() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setErrorMsg(err instanceof Error ? err.message : '快照加载失败');
+          setErrorMsg(
+            err instanceof Error
+              ? err.message
+              : isEn
+                ? 'Failed to load snapshots'
+                : '快照加载失败',
+          );
         }
       })
       .finally(() => {
@@ -129,7 +143,7 @@ export function CompareClient() {
   const updateRoute = (nextFrom: string, nextTo: string) => {
     setFromId(nextFrom);
     setToId(nextTo);
-    router.replace(`/zh/compare/?from=${nextFrom}&to=${nextTo}`, { scroll: false });
+    router.replace(`/${locale}/compare/?from=${nextFrom}&to=${nextTo}`, { scroll: false });
   };
 
   const fileEntries = useMemo(() => {
@@ -212,7 +226,7 @@ export function CompareClient() {
           <button
             type="button"
             onClick={() => updateRoute(toId, fromId)}
-            title="交换对比方向"
+            title={isEn ? 'Swap comparison direction' : '交换对比方向'}
             className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-muted)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeftRight className="h-4 w-4" />
@@ -245,7 +259,13 @@ export function CompareClient() {
                 : 'border-[var(--border-color)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
             }`}
           >
-            {onlyChanged ? '仅变更文件' : '全部文件'}
+            {onlyChanged
+              ? isEn
+                ? 'Changed only'
+                : '仅变更文件'
+              : isEn
+                ? 'All files'
+                : '全部文件'}
           </button>
           <button
             type="button"
@@ -310,14 +330,18 @@ export function CompareClient() {
         <aside className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
           <div className="mb-3 flex items-center justify-between text-[13px] font-semibold text-[var(--text-secondary)]">
             <span>
-              变更文件 ({changedCount} / {fileEntries.length})
+              {isEn ? 'Changed files' : '变更文件'} ({changedCount} / {fileEntries.length})
             </span>
-            {loading && <span className="text-orange-500">加载中...</span>}
+            {loading && (
+              <span className="text-orange-500">
+                {isEn ? 'Loading...' : '加载中...'}
+              </span>
+            )}
           </div>
           <div className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
             {visibleFiles.length === 0 && bothLoaded ? (
               <div className="py-6 text-center text-[13px] text-[var(--text-secondary)]">
-                两个里程碑之间无文件差异
+                {isEn ? 'No file differences between these two milestones' : '两个里程碑之间无文件差异'}
               </div>
             ) : (
               visibleFiles.map((file) => {
@@ -369,7 +393,9 @@ export function CompareClient() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--bg-muted)] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2 font-mono text-[13px] text-[var(--text-primary)]">
               <FileCode2 className="h-4 w-4 text-orange-500" />
-              <span className="min-w-0 truncate" title={selectedFile || undefined}>{selectedFile || '未选择文件'}</span>
+              <span className="min-w-0 truncate" title={selectedFile || undefined}>
+                {selectedFile || (isEn ? 'No file selected' : '未选择文件')}
+              </span>
             </div>
             {diffResult && (
               <div className="flex items-center gap-3 font-mono text-[13px]">
@@ -451,11 +477,11 @@ export function CompareClient() {
           ) : (
             bothLoaded ? (
               <div className="p-8 text-center text-sm text-[var(--text-secondary)]">
-                请选择左侧文件查看差异
+                {isEn ? 'Select a file on the left to inspect diff' : '请选择左侧文件查看差异'}
               </div>
             ) : (
-              <div className="space-y-2 p-4" role="status" aria-label="正在加载快照数据">
-                <div className="sr-only">正在加载快照数据...</div>
+              <div className="space-y-2 p-4" role="status" aria-label={isEn ? 'Loading snapshot data' : '正在加载快照数据'}>
+                <div className="sr-only">{isEn ? 'Loading snapshot data...' : '正在加载快照数据...'}</div>
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div key={i} className="flex animate-pulse items-center gap-3" aria-hidden="true">
                     <div className="h-3.5 w-10 shrink-0 rounded bg-[var(--bg-muted)]" />

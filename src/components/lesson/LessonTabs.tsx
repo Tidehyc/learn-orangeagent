@@ -11,11 +11,9 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { LessonContent } from '@/types/lesson';
-import { getDict } from '@/lib/i18n';
+import { getDict, type Locale } from '@/lib/i18n';
 import { CodeBlock } from '@/components/code/CodeBlock';
 import { CodexDrawer } from './CodexDrawer';
-
-const dict = getDict('zh');
 
 export interface HighlightedFile {
   path: string;
@@ -32,6 +30,7 @@ interface LessonTabsProps {
   walkthroughHtml: Record<number, string>;
   coreSkeletonHtml?: string;
   codexSnippetHtml?: string;
+  locale?: Locale;
 }
 
 type TabId = 'learn' | 'code' | 'deepDive';
@@ -44,7 +43,9 @@ export function LessonTabs({
   walkthroughHtml,
   coreSkeletonHtml,
   codexSnippetHtml,
+  locale = 'zh',
 }: LessonTabsProps) {
+  const dict = getDict(locale);
   const [activeTab, setActiveTab] = useState<TabId>('learn');
   const [selectedFileIdx, setSelectedFileIdx] = useState(0);
   const [openDecisionIdx, setOpenDecisionIdx] = useState<number | null>(0);
@@ -88,7 +89,7 @@ export function LessonTabs({
           {/* Core minimal skeleton (learn.shareai.run style) */}
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-              核心骨架（The Minimal Pattern）
+              {dict.lesson.coreSkeletonTitle}
             </h2>
             <CodeBlock
               code={lesson.coreSkeleton}
@@ -102,7 +103,7 @@ export function LessonTabs({
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7">
               <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                问题场景（The Problem）
+                {dict.lesson.problemTitle}
               </h2>
               <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
                 {lesson.problem.summary}
@@ -116,7 +117,7 @@ export function LessonTabs({
 
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7">
               <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                通用解法（The Solution）
+                {dict.lesson.solutionTitle}
               </h2>
               <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
                 {lesson.solution.summary}
@@ -132,7 +133,7 @@ export function LessonTabs({
           {/* Walkthrough */}
           <section className="space-y-5">
             <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-              参考实现走读（How It Works in Rust）
+              {dict.lesson.walkthroughTitle}
             </h2>
             <div className="space-y-6">
               {lesson.walkthrough.map((block, idx) => (
@@ -160,7 +161,7 @@ export function LessonTabs({
                     <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm leading-relaxed text-amber-700 dark:text-amber-300">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
-                        <span className="font-semibold">工程防坑：</span>
+                        <span className="font-semibold">{dict.lesson.pitfallLabel}</span>
                         {block.pitfall}
                       </div>
                     </div>
@@ -174,7 +175,7 @@ export function LessonTabs({
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                本步演进增量
+                {dict.lesson.changesFromPrevTitle}
               </h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {lesson.changesFromPrev.map((c, i) => (
@@ -187,7 +188,7 @@ export function LessonTabs({
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-orange-500" />
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  动手验证（Try It）
+                  {dict.lesson.tryItTitle}
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -203,6 +204,7 @@ export function LessonTabs({
           <CodexDrawer
             data={lesson.codexComparison}
             codexSnippetHtml={codexSnippetHtml}
+            locale={locale}
           />
         </div>
       )}
@@ -246,7 +248,7 @@ export function LessonTabs({
         <div className="space-y-6">
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              执行数据流摘要
+              {dict.lesson.dataFlowTitle}
             </h2>
             <ol className="mt-3 space-y-2 text-sm text-[var(--text-secondary)]">
               {lesson.deepDive.dataFlow.map((step, i) => (
@@ -263,17 +265,17 @@ export function LessonTabs({
           <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)]">
             <div className="border-b border-[var(--border-color)] px-5 py-3.5">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                核心类型与 Trait 契约表
+                {dict.lesson.contractsTitle}
               </h2>
             </div>
             <div className="code-scroll overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-[13px]">
                 <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                   <tr>
-                    <th className="px-4 py-2.5 font-semibold">符号</th>
-                    <th className="px-4 py-2.5 font-semibold">类型</th>
-                    <th className="px-4 py-2.5 font-semibold">所在文件</th>
-                    <th className="px-4 py-2.5 font-semibold">职责说明</th>
+                    <th className="px-4 py-2.5 font-semibold">{dict.lesson.contractsCols.symbol}</th>
+                    <th className="px-4 py-2.5 font-semibold">{dict.lesson.contractsCols.kind}</th>
+                    <th className="px-4 py-2.5 font-semibold">{dict.lesson.contractsCols.file}</th>
+                    <th className="px-4 py-2.5 font-semibold">{dict.lesson.contractsCols.responsibility}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-color)]">
@@ -300,7 +302,7 @@ export function LessonTabs({
 
           <section className="space-y-2.5">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              设计取舍（Design Decisions）
+              {dict.lesson.decisionsTitle}
             </h2>
             {lesson.deepDive.decisions.map((item, idx) => {
               const isOpen = openDecisionIdx === idx;
@@ -327,19 +329,19 @@ export function LessonTabs({
                     <div className="space-y-2 border-t border-[var(--border-color)] px-4 py-3 text-[13px] leading-relaxed text-[var(--text-secondary)]">
                       <div>
                         <span className="font-semibold text-orange-700 dark:text-orange-400">
-                          选型结论：
+                          {dict.lesson.decisionChoice}
                         </span>
                         {item.choice}
                       </div>
                       <div>
                         <span className="font-semibold text-[var(--text-primary)]">
-                          工程依据：
+                          {dict.lesson.decisionRationale}
                         </span>
                         {item.rationale}
                       </div>
                       <div>
                         <span className="font-semibold text-[var(--text-primary)]">
-                          代价与兜底：
+                          {dict.lesson.decisionTradeOff}
                         </span>
                         {item.tradeOff}
                       </div>

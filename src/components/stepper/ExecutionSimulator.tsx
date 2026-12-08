@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import type { ExecutionSimulatorConfig, SimMessageRole } from '@/types/lesson';
+import type { Locale } from '@/lib/i18n';
 import {
   clampStepIndex,
   nextStepIndex,
@@ -12,6 +13,7 @@ import {
 interface ExecutionSimulatorProps {
   config: ExecutionSimulatorConfig;
   accentColor?: string;
+  locale?: Locale;
 }
 
 function roleBadgeStyle(role: SimMessageRole): string {
@@ -47,6 +49,7 @@ function metricToneStyle(tone?: string): string {
 export function ExecutionSimulator({
   config,
   accentColor = '#f97316',
+  locale = 'zh',
 }: ExecutionSimulatorProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -202,7 +205,9 @@ export function ExecutionSimulator({
         <div className="flex min-h-0 min-w-0 flex-col gap-3 p-4 sm:p-6 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="whitespace-nowrap font-mono text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              messages[]（实时上下文数组 · {currentStep?.messages.length ?? 0} 条）
+              {locale === 'en'
+                ? `messages[] (Live context · ${currentStep?.messages.length ?? 0})`
+                : `messages[]（实时上下文数组 · ${currentStep?.messages.length ?? 0} 条）`}
             </span>
             <span className="whitespace-nowrap font-mono text-[13px] text-[var(--text-secondary)]">
               Step {safeIdx + 1} / {total}
@@ -261,7 +266,7 @@ export function ExecutionSimulator({
 
             <div className="flex min-h-0 flex-1 flex-col gap-2.5">
               <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                运行时状态
+                {locale === 'en' ? 'Runtime State' : '运行时状态'}
               </div>
               {currentStep?.metrics.map((m, idx) => (
                 <div
@@ -288,7 +293,9 @@ export function ExecutionSimulator({
       {/* Footer Step Dots */}
       <div className="flex items-center justify-between border-t border-[var(--border-color)] bg-[var(--bg-muted)]/35 px-6 py-3">
         <span className="text-[13px] text-[var(--text-secondary)]">
-          点击步进或 Auto-play 观察每轮循环如何驱动上下文生长
+          {locale === 'en'
+            ? 'Step through or press Auto-play to watch context grow across turns'
+            : '点击步进或 Auto-play 观察每轮循环如何驱动上下文生长'}
         </span>
         <div className="flex items-center gap-2">
           {config.steps.map((s, idx) => (

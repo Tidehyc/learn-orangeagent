@@ -3,12 +3,15 @@
 import { useState } from 'react';
 import { ChevronDown, Scale } from 'lucide-react';
 import type { TradeOffItem } from '@/types/eval';
+import { getDict, type Locale } from '@/lib/i18n';
 
 interface TradeOffAccordionProps {
   items: TradeOffItem[];
+  locale?: Locale;
 }
 
-export function TradeOffAccordion({ items }: TradeOffAccordionProps) {
+export function TradeOffAccordion({ items, locale = 'zh' }: TradeOffAccordionProps) {
+  const dict = getDict(locale);
   const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
 
   return (
@@ -43,14 +46,14 @@ export function TradeOffAccordion({ items }: TradeOffAccordionProps) {
               <div className="space-y-4 border-t border-[var(--border-color)] bg-[var(--bg-muted)]/30 px-6 py-5 text-sm leading-7">
                 <div>
                   <span className="font-semibold text-orange-700 dark:text-orange-400">
-                    架构决策：
+                    {dict.eval.decision}
                   </span>
                   <span className="text-[var(--text-primary)]">{item.decision}</span>
                 </div>
 
                 <div>
                   <div className="font-semibold text-[var(--text-primary)]">
-                    为什么放弃替代方案：
+                    {dict.eval.whyNotAlternatives}
                   </div>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-[var(--text-secondary)]">
                     {item.whyNotAlternatives.map((reason, idx) => (
@@ -61,7 +64,7 @@ export function TradeOffAccordion({ items }: TradeOffAccordionProps) {
 
                 <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3 text-[var(--text-secondary)]">
                   <span className="font-semibold text-[var(--text-primary)]">
-                    代价与兜底：
+                    {dict.eval.costAndMitigation}
                   </span>
                   {item.costAndMitigation}
                 </div>

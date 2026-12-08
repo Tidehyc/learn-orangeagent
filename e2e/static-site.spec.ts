@@ -105,4 +105,27 @@ test.describe('Static export under /learn-orangeagent/', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('language switcher navigates between /zh/ and /en/ and /en/ pages render cleanly', async ({ page }) => {
+    const errors = trackRuntimeErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.goto('/learn-orangeagent/zh/');
+    await page.getByRole('link', { name: 'EN', exact: true }).click();
+    await page.waitForURL('**/learn-orangeagent/en/');
+    await expect(page.locator('main')).toContainText('Every Coding Agent Beats to a Single Loop');
+
+    await page.goto('/learn-orangeagent/en/lessons/s01/');
+    await expect(page.locator('main')).toContainText('Key Insight:');
+
+    await page.goto('/learn-orangeagent/en/compare/');
+    await expect(page.locator('main')).toContainText('Commit Diff Comparator');
+
+    await page.goto('/learn-orangeagent/en/eval/');
+    await expect(page.locator('main')).toContainText('Measured Before / After KPIs');
+    await page.getByRole('link', { name: '中文', exact: true }).click();
+    await page.waitForURL('**/learn-orangeagent/zh/eval/');
+
+    expect(errors).toEqual([]);
+  });
 });

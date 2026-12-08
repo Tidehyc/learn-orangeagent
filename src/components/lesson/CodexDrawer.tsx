@@ -3,17 +3,17 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, GitCompare } from 'lucide-react';
 import type { CodexComparison } from '@/types/lesson';
-import { getDict } from '@/lib/i18n';
+import { getDict, type Locale } from '@/lib/i18n';
 import { CodeBlock } from '@/components/code/CodeBlock';
-
-const dict = getDict('zh');
 
 interface CodexDrawerProps {
   data: CodexComparison;
   codexSnippetHtml?: string;
+  locale?: Locale;
 }
 
-export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
+export function CodexDrawer({ data, codexSnippetHtml, locale = 'zh' }: CodexDrawerProps) {
+  const dict = getDict(locale);
   const [open, setOpen] = useState(true);
 
   return (
@@ -78,7 +78,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
           {/* Deep explanation of how Codex works */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              Codex (`codex-rs`) 实仓实现拆解
+              {dict.lesson.codexWorksTitle}
             </h4>
             <div className="space-y-2.5 text-sm leading-7 text-[var(--text-secondary)] sm:text-base">
               {data.howCodexWorks.map((para, idx) => (
@@ -90,7 +90,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
           {/* Real codex-rs code excerpt */}
           <div className="space-y-2">
             <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              Codex 实仓关键源码片段
+              {dict.lesson.codexSnippetTitle}
             </h4>
             <CodeBlock
               code={data.codexSnippet.code}
@@ -105,12 +105,12 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
             <table className="w-full min-w-[560px] text-left text-[13px] sm:text-sm">
               <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">对比维度</th>
+                  <th className="px-4 py-3 font-semibold">{dict.lesson.contrastCols.dimension}</th>
                   <th className="px-4 py-3 font-semibold text-orange-700 dark:text-orange-400">
-                    OrangeAgent（参考实现）
+                    {dict.lesson.contrastCols.orangeAgent}
                   </th>
                   <th className="px-4 py-3 font-semibold">
-                    Codex CLI (`codex-rs`)
+                    {dict.lesson.contrastCols.codexCli}
                   </th>
                 </tr>
               </thead>
@@ -135,7 +135,7 @@ export function CodexDrawer({ data, codexSnippetHtml }: CodexDrawerProps) {
           {/* Trade-offs */}
           <div className="space-y-2">
             <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              设计取舍总结
+              {dict.lesson.codexTradeOffsTitle}
             </h4>
             <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
               {data.tradeOffs.map((item, idx) => (

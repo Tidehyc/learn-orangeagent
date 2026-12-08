@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ExternalLink, GitCommit, Layers, Sparkles } from 'lucide-react';
 import { getLayerMeta } from '@/lib/layers';
+import { getDict, type Locale } from '@/lib/i18n';
 import type { LessonContent } from '@/types/lesson';
 
 interface LessonHeaderProps {
@@ -10,6 +11,7 @@ interface LessonHeaderProps {
   commitDate: string;
   rustLoc: number;
   repoUrl: string;
+  locale?: Locale;
 }
 
 export function LessonHeader({
@@ -19,8 +21,10 @@ export function LessonHeader({
   commitDate,
   rustLoc,
   repoUrl,
+  locale = 'zh',
 }: LessonHeaderProps) {
-  const layer = getLayerMeta(lesson.layer);
+  const dict = getDict(locale);
+  const layer = getLayerMeta(lesson.layer, locale);
 
   return (
     <header className="space-y-6">
@@ -46,7 +50,7 @@ export function LessonHeader({
           <ExternalLink className="h-3.5 w-3.5 opacity-60" />
         </a>
         <span className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-1 font-mono text-[var(--text-secondary)]">
-          累计 {rustLoc.toLocaleString()} LOC Rust
+          {dict.lesson.locLabel(rustLoc)}
         </span>
       </div>
 
@@ -80,7 +84,7 @@ export function LessonHeader({
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-orange-500" />
           <div>
             <span className="font-semibold text-orange-700 dark:text-orange-400">
-              核心洞察：
+              {dict.lesson.insightLabel}
             </span>
             <span className="text-[var(--text-primary)]">
               {lesson.oneLineInsight}
@@ -95,13 +99,13 @@ export function LessonHeader({
           {lesson.evalEvolutionRefs.map((ref) => (
             <Link
               key={ref.title}
-              href="/zh/eval/"
+              href={`/${locale}/eval/`}
               className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[13px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
             >
               <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-semibold">
                 {ref.version}
               </span>
-              <span className="font-medium">后续评测演进：{ref.title}</span>
+              <span className="font-medium">{dict.lesson.evalBacklinkPrefix}{ref.title}</span>
               <span className="opacity-75">→ Eval Lab</span>
             </Link>
           ))}
