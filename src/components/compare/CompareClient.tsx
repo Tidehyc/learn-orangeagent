@@ -22,31 +22,49 @@ export function CompareClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const initialFrom = safeMilestone(searchParams.get('from'), 's01');
-  const initialTo = safeMilestone(searchParams.get('to'), 's02');
+  const initialFrom = safeMilestone(
+    searchParams.get('from') ?? searchParams.get('a'),
+    's01',
+  );
+  const initialTo = safeMilestone(
+    searchParams.get('to') ?? searchParams.get('b'),
+    's02',
+  );
 
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(initialTo);
   const [viewMode, setViewMode] = useState<'unified' | 'split'>('unified');
+  const [onlyChanged, setOnlyChanged] = useState(true);
   const [selectedFile, setSelectedFile] = useState<string>('');
   const [snapshots, setSnapshots] = useState<Record<string, SnapshotPayload>>({});
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setFromId(safeMilestone(searchParams.get('from'), 's01'));
-    setToId(safeMilestone(searchParams.get('to'), 's02'));
+    setFromId(
+      safeMilestone(searchParams.get('from') ?? searchParams.get('a'), 's01'),
+    );
+    setToId(
+      safeMilestone(searchParams.get('to') ?? searchParams.get('b'), 's02'),
+    );
   }, [searchParams]);
 
   useEffect(() => {
     let cancelled = false;
-    const needed = [fromId, toId].filter((id) => !snapshots[id]);
-    if (needed.length === 0) return;
+    const needed = Array.from(new Set([fromId, toId])).filter(
+      (id) => !snapshots[id],
+    );
+    if (needed.length === 0) {
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
+    setErrorMsg(null);
     Promise.all(
       needed.map(async (id) => {
         const res = await fetch(`/data/snapshots/${id}.json`);
-        if (!res.ok) throw new Error(`Failed to load snapshot ${id}`);
+        if (!res.ok) throw new Error(`加载快照 ${id} 失败 (${res.status})`);
         const json = (await res.json()) as SnapshotPayload;
         return [id, json] as const;
       }),
@@ -59,7 +77,11 @@ export function CompareClient() {
           return next;
         });
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : '快照加载失败');
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -69,6 +91,8 @@ export function CompareClient() {
     };
   }, [fromId, toId, snapshots]);
 
+  const bothLoaded = Boolean(snapshots[fromId] && snapshots[toId]);
+
   const updateRoute = (nextFrom: string, nextTo: string) => {
     setFromId(nextFrom);
     setToId(nextTo);
@@ -76,6 +100,7 @@ export function CompareClient() {
   };
 
   const fileEntries = useMemo(() => {
+    if (!bothLoaded) return [];
     const leftFiles = snapshots[fromId]?.files ?? {};
     const rightFiles = snapshots[toId]?.files ?? {};
     const allPaths = Array.from(
@@ -95,23 +120,34 @@ export function CompareClient() {
               : 'unchanged';
       return { path, status };
     });
-  }, [snapshots, fromId, toId]);
+  }, [bothLoaded, snapshots, fromId, toId]);
+
+  const visibleFiles = useMemo(
+    () =>
+      onlyChanged
+        ? fileEntries.filter((f) => f.status !== 'unchanged')
+        : fileEntries,
+    [fileEntries, onlyChanged],
+  );
 
   useEffect(() => {
-    if (fileEntries.length === 0) return;
-    const stillValid = fileEntries.some((f) => f.path === selectedFile);
-    if (!stillValid) {
-      const firstChanged = fileEntries.find((f) => f.status !== 'unchanged');
-      setSelectedFile(firstChanged?.path ?? fileEntries[0].path);
+    if (fileEntries.length === 0) {
+      setSelectedFile('');
+      return;
     }
-  }, [fileEntries, selectedFile]);
+    const pool = visibleFiles.length > 0 ? visibleFiles : fileEntries;
+    const stillValid = pool.some((f) => f.path === selectedFile);
+    if (!stillValid) {
+      setSelectedFile(pool[0].path);
+    }
+  }, [fileEntries, visibleFiles, selectedFile]);
 
   const diffResult = useMemo(() => {
-    if (!selectedFile) return null;
+    if (!bothLoaded || !selectedFile) return null;
     const leftText = snapshots[fromId]?.files[selectedFile] ?? '';
     const rightText = snapshots[toId]?.files[selectedFile] ?? '';
     return computeDiff(leftText, rightText);
-  }, [snapshots, fromId, toId, selectedFile]);
+  }, [bothLoaded, snapshots, fromId, toId, selectedFile]);
 
   const changedCount = fileEntries.filter((f) => f.status !== 'unchanged').length;
   const fromMeta = manifest.lessons.find((l) => l.id === fromId);
@@ -164,7 +200,18 @@ export function CompareClient() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyChanged((v) => !v)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              onlyChanged
+                ? 'border-orange-500/40 bg-orange-500/10 text-orange-600 dark:text-orange-400'
+                : 'border-[var(--border-color)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {onlyChanged ? '仅变更文件' : '全部文件'}
+          </button>
           <button
             type="button"
             onClick={() => setViewMode('unified')}
@@ -216,50 +263,64 @@ export function CompareClient() {
         </div>
       )}
 
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-600 dark:text-rose-400">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Main diff grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
         {/* File tree */}
         <aside className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
           <div className="mb-3 flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
-            <span>变更文件 ({changedCount} / {fileEntries.length})</span>
+            <span>
+              变更文件 ({changedCount} / {fileEntries.length})
+            </span>
             {loading && <span className="text-orange-500">加载中...</span>}
           </div>
           <div className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
-            {fileEntries.map((file) => {
-              const active = file.path === selectedFile;
-              const badgeColor =
-                file.status === 'added'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : file.status === 'removed'
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : file.status === 'modified'
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-[var(--text-secondary)] opacity-50';
-              const tag =
-                file.status === 'added'
-                  ? 'A'
-                  : file.status === 'removed'
-                    ? 'D'
-                    : file.status === 'modified'
-                      ? 'M'
-                      : '·';
+            {visibleFiles.length === 0 && bothLoaded ? (
+              <div className="py-6 text-center text-xs text-[var(--text-secondary)]">
+                两个里程碑之间无文件差异
+              </div>
+            ) : (
+              visibleFiles.map((file) => {
+                const active = file.path === selectedFile;
+                const badgeColor =
+                  file.status === 'added'
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : file.status === 'removed'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : file.status === 'modified'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-[var(--text-secondary)] opacity-50';
+                const tag =
+                  file.status === 'added'
+                    ? 'A'
+                    : file.status === 'removed'
+                      ? 'D'
+                      : file.status === 'modified'
+                        ? 'M'
+                        : '·';
 
-              return (
-                <button
-                  key={file.path}
-                  type="button"
-                  onClick={() => setSelectedFile(file.path)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left font-mono text-xs transition-colors ${
-                    active
-                      ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span className="truncate">{file.path.replace(/^crates\//, '')}</span>
-                  <span className={`shrink-0 font-bold ${badgeColor}`}>{tag}</span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={file.path}
+                    type="button"
+                    onClick={() => setSelectedFile(file.path)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left font-mono text-xs transition-colors ${
+                      active
+                        ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="truncate">{file.path.replace(/^crates\//, '')}</span>
+                    <span className={`shrink-0 font-bold ${badgeColor}`}>{tag}</span>
+                  </button>
+                );
+              })
+            )}
           </div>
         </aside>
 
@@ -349,7 +410,7 @@ export function CompareClient() {
             )
           ) : (
             <div className="p-8 text-center text-sm text-[var(--text-secondary)]">
-              正在加载快照数据...
+              {bothLoaded ? '请选择左侧文件查看差异' : '正在加载快照数据...'}
             </div>
           )}
         </div>

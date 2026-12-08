@@ -24,10 +24,10 @@ export default function ZhHomePage() {
 
         <div className="mt-6 flex flex-wrap gap-2.5 font-mono text-xs sm:text-sm">
           {[
-            '12.7 MB 单二进制',
-            '< 3 ms 冷启动',
+            '12.74 MB 单二进制',
+            '8.64 ms 冷启动',
             '#![forbid(unsafe_code)]',
-            'SWE-bench 50%',
+            'SWE-bench 48% (23/50)',
           ].map((badge) => (
             <span
               key={badge}
