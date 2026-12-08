@@ -6,9 +6,19 @@ import { ArrowLeftRight, Columns2, FileCode2, GitCommit, Rows3 } from 'lucide-re
 import manifest from '@/data/generated/manifest.json';
 import { computeDiff } from '@/lib/diff';
 
+interface SnapshotFileEntry {
+  content: string;
+  lines: number;
+}
+
 interface SnapshotPayload {
   id: string;
-  files: Record<string, string>;
+  files: Record<string, SnapshotFileEntry | string>;
+}
+
+function extractContent(entry: SnapshotFileEntry | string | undefined): string {
+  if (!entry) return '';
+  return typeof entry === 'string' ? entry : entry.content ?? '';
 }
 
 const VALID_IDS = new Set(manifest.lessons.map((l) => l.id));
@@ -110,12 +120,14 @@ export function CompareClient() {
     return allPaths.map((path) => {
       const l = leftFiles[path];
       const r = rightFiles[path];
+      const lText = extractContent(l);
+      const rText = extractContent(r);
       const status: 'added' | 'removed' | 'modified' | 'unchanged' =
         l === undefined
           ? 'added'
           : r === undefined
             ? 'removed'
-            : l !== r
+            : lText !== rText
               ? 'modified'
               : 'unchanged';
       return { path, status };
@@ -144,8 +156,8 @@ export function CompareClient() {
 
   const diffResult = useMemo(() => {
     if (!bothLoaded || !selectedFile) return null;
-    const leftText = snapshots[fromId]?.files[selectedFile] ?? '';
-    const rightText = snapshots[toId]?.files[selectedFile] ?? '';
+    const leftText = extractContent(snapshots[fromId]?.files[selectedFile]);
+    const rightText = extractContent(snapshots[toId]?.files[selectedFile]);
     return computeDiff(leftText, rightText);
   }, [bothLoaded, snapshots, fromId, toId, selectedFile]);
 
@@ -315,7 +327,12 @@ export function CompareClient() {
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <span className="truncate">{file.path.replace(/^crates\//, '')}</span>
+                    <span className="min-w-0 truncate" title={file.path}>
+                      {file.path.split('/').pop()}{' '}
+                      <span className="opacity-55">
+                        ({file.path.replace(/^crates\//, '').split('/').slice(0, -1).join('/')})
+                      </span>
+                    </span>
                     <span className={`shrink-0 font-bold ${badgeColor}`}>{tag}</span>
                   </button>
                 );
@@ -372,7 +389,7 @@ export function CompareClient() {
               </div>
             ) : (
               <div className="max-h-[620px] overflow-auto font-mono text-xs leading-5">
-                <table className="w-full border-collapse">
+                <table className="w-full table-fixed border-collapse">
                   <tbody>
                     {diffResult.split.map((row, idx) => {
                       const leftBg =
