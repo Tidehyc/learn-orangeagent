@@ -1,6 +1,8 @@
 import Link from 'next/link';
-import { ArrowRight, Flame, Layers } from 'lucide-react';
-import { LEARNING_STAGES, getLayerMeta } from '@/lib/layers';
+import { ArrowRight, Flame, GitCompare, Layers, Terminal } from 'lucide-react';
+import { LAYERS, LEARNING_STAGES, getLayerMeta } from '@/lib/layers';
+import { LESSON_S01 } from '@/content/zh/lessons/s01';
+import { ExecutionSimulator } from '@/components/stepper/ExecutionSimulator';
 
 export default function ZhHomePage() {
   return (
@@ -9,7 +11,7 @@ export default function ZhHomePage() {
       <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-8 sm:p-12">
         <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400">
           <Flame className="h-3.5 w-3.5" />
-          <span>s01: The Agent Loop 样板已就绪（实时 messages[] 执行剧场）</span>
+          <span>全 13 课（s01–s13）与 14 个 Git 里程碑源码对比已就绪</span>
         </div>
 
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
@@ -41,10 +43,42 @@ export default function ZhHomePage() {
             href="/zh/lessons/s01/"
             className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 sm:text-base"
           >
-            <span>进入 s01 · The Agent Loop</span>
+            <span>从 s01 · The Agent Loop 开始</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
+          <Link
+            href="/zh/compare/?from=s01&to=s02"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-orange-500/40 sm:text-base"
+          >
+            <GitCompare className="h-4 w-4 text-orange-500" />
+            <span>浏览 Commit Diff</span>
+          </Link>
         </div>
+      </section>
+
+      {/* Core Pattern */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.15fr]">
+        <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-8">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">
+              <Terminal className="h-4 w-4" />
+              <span>CORE PATTERN</span>
+            </div>
+            <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+              所有 Coding Agent 的心脏只有一个循环
+            </h2>
+            <p className="text-sm leading-7 text-[var(--text-secondary)]">
+              无论是几百行的教学原型，还是上万行的生产级 Rust Agent，最核心的驱动骨架永远只有十几行：把{' '}
+              <code>messages[]</code> 喂给模型，只要返回了 <code>tool_calls</code> 就执行工具并回填结果，直到模型输出纯文本收口。
+            </p>
+          </div>
+          <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-muted)] p-4 font-mono text-xs leading-6 text-[var(--text-primary)]">
+            <pre className="overflow-x-auto">{LESSON_S01.coreSkeleton}</pre>
+          </div>
+        </div>
+
+        {/* Live Message & Batch Visualizer */}
+        <ExecutionSimulator config={LESSON_S01.simulator} />
       </section>
 
       {/* 13-lesson progressive stages */}
@@ -54,7 +88,8 @@ export default function ZhHomePage() {
             课程路线图（13 课通用 Agent 进阶）
           </h2>
           <p className="text-base text-[var(--text-secondary)]">
-            对标 learn.shareai.run 节奏：每课只聚焦 1 个核心机制，当前 s01 已上线供验收。
+            每课聚焦 1 个核心工程机制：实时执行剧场、极简骨架、源码走读与{' '}
+            <code>codex-rs</code> 实仓对照。
           </p>
         </div>
 
@@ -73,47 +108,78 @@ export default function ZhHomePage() {
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {stage.items.map((item) => {
                   const layer = getLayerMeta(item.layer);
-                  const isReady = item.id === 's01';
-                  const cardBody = (
-                    <div
-                      className={`flex h-full flex-col justify-between rounded-2xl border bg-[var(--bg-secondary)] p-6 transition-colors ${
-                        isReady
-                          ? 'border-orange-500/45 hover:border-orange-500'
-                          : 'border-[var(--border-color)] opacity-65'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono text-sm font-bold text-orange-600 dark:text-orange-400">
-                            {item.id}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${layer.badgeClasses}`}
-                          >
-                            <Layers className="h-3 w-3" />
-                            {layer.shortTitle}
-                          </span>
-                        </div>
-                        <h4 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
-                          {item.title}
-                        </h4>
-                      </div>
-                      <div className="mt-4 font-mono text-xs text-[var(--text-secondary)]">
-                        {isReady ? '已上线 · 点击进入' : '待 s01 验收后铺开'}
-                      </div>
-                    </div>
-                  );
-
-                  return isReady ? (
+                  return (
                     <Link key={item.id} href={`/zh/lessons/${item.id}/`}>
-                      {cardBody}
+                      <div className="flex h-full flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 transition-colors hover:border-orange-500/60">
+                        <div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono text-sm font-bold text-orange-600 dark:text-orange-400">
+                              {item.id}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${layer.badgeClasses}`}
+                            >
+                              <Layers className="h-3 w-3" />
+                              {layer.shortTitle}
+                            </span>
+                          </div>
+                          <h4 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
+                            {item.title}
+                          </h4>
+                        </div>
+                        <div className="mt-4 flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
+                          <span>已上线 · 点击进入</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-orange-500" />
+                        </div>
+                      </div>
                     </Link>
-                  ) : (
-                    <div key={item.id}>{cardBody}</div>
                   );
                 })}
               </div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5 Layers overview */}
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+              5 层架构全景（L1–L5）
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              按职责分层的 7 个 Rust Crate，点击查看每层模块边界与对应课程。
+            </p>
+          </div>
+          <Link
+            href="/zh/layers/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
+          >
+            <span>查看完整架构矩阵</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+          {LAYERS.map((layer) => (
+            <Link
+              key={layer.id}
+              href="/zh/layers/"
+              className={`rounded-2xl border bg-[var(--bg-secondary)] p-5 transition-colors ${layer.borderClasses}`}
+            >
+              <span
+                className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${layer.badgeClasses}`}
+              >
+                {layer.id}
+              </span>
+              <h3 className="mt-3 text-sm font-bold text-[var(--text-primary)]">
+                {layer.shortTitle}
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-[var(--text-secondary)]">
+                {layer.description}
+              </p>
+            </Link>
           ))}
         </div>
       </section>

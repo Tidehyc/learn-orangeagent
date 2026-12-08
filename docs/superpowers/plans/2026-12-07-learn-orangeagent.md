@@ -45,11 +45,11 @@
 ## Remaining Work
 
 ### Phase 3 — Author `s02`–`s13`, Integrity Tests & Navigation/Compare Pages
-- [ ] **Step 1**: Author `src/content/zh/lessons/s02.ts` .. `s13.ts` (checking `learn.shareai.run` for each topic and pulling verified `codex-rs` snippets/paths from `docs/codex-vs-orangeagent-reference.md` / `/tmp/codex-ref/codex-rs`), and export all 13 in `src/content/zh/lessons/index.ts`.
-- [ ] **Step 2**: Add `tests/content-integrity.test.ts` verifying all 13 lessons (`s01`–`s13`), `>= 4` simulator steps, non-empty `coreSkeleton` & `codexSnippet`, exact `CODEX_PINNED_COMMIT` URLs, and zero private resume/interview keywords.
-- [ ] **Step 3**: Implement `src/lib/diff.ts` (`tests/diff.test.ts`) and `/zh/compare/` (`CompareClient.tsx` wrapped in `<Suspense>`, Unified/Split Rust diff, safe query param fallback).
-- [ ] **Step 4**: Complete full `/zh/` Home page (Hero, Core Pattern, Live Message & Batch Visualizer, 13-lesson 4-stage grid, 5 Layers), `/zh/timeline/` (14 chronological Git commits), and `/zh/layers/` (`L1`–`L5` × 7 Crates).
-- [ ] **Step 5**: Run `npm test`, `npm run typecheck`, `npm run build` and commit.
+- [x] **Step 1**: Author `src/content/zh/lessons/s02.ts` .. `s13.ts` (checking `learn.shareai.run` for each topic and pulling verified `codex-rs` snippets/paths from `docs/codex-vs-orangeagent-reference.md` / `/tmp/codex-ref/codex-rs`), and export all 13 in `src/content/zh/lessons/index.ts`.
+- [x] **Step 2**: Add `tests/content-integrity.test.ts` verifying all 13 lessons (`s01`–`s13`), `>= 4` simulator steps, non-empty `coreSkeleton` & `codexSnippet`, exact `CODEX_PINNED_COMMIT` URLs, and zero private resume/interview keywords.
+- [x] **Step 3**: Implement `src/lib/diff.ts` (`tests/diff.test.ts`) and `/zh/compare/` (`CompareClient.tsx` wrapped in `<Suspense>`, Unified/Split Rust diff, safe query param fallback).
+- [x] **Step 4**: Complete full `/zh/` Home page (Hero, Core Pattern, Live Message & Batch Visualizer, 13-lesson 4-stage grid, 5 Layers), `/zh/timeline/` (14 chronological Git commits), and `/zh/layers/` (`L1`–`L5` × 7 Crates).
+- [x] **Step 5**: Run `npm test`, `npm run typecheck`, `npm run build` and commit.
 
 ### Phase 4 — Eval Lab (`/zh/eval/`) & Final Static Export Verification
 - [ ] **Step 1**: Author `src/content/zh/eval.ts` from `/home/tide/Projects/Agent/orangeagent-notes/评测/11-评测驱动架构演进路线图与全周期账本.md` and `03-架构选型与横向取舍.md` (EDD `v0→v3→v4` timeline, verified KPI charts, 6-agent matrix, 6 trade-off cards — sanitized for public engineering readers).
