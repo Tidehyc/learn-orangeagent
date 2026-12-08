@@ -9,7 +9,7 @@ export const EVAL_VERSIONS: EvalVersion[] = [
   {
     version: 'v0',
     title: '确定性基线与真实评测切片搭建',
-    commits: ['0722a3d', '9d425a8'],
+    commits: ['0722a3d'],
     trigger: '搭建 m2_suite / m4_suite，引入 BurstGPT v2.0、LongMemEval-S、OpenHands、InjecAgent 开源切片并建立宿主机 Landlock + Seccomp + PGID 强杀红线。',
     changes: [
       '完成 VCR 确定性回放与故障注入基线',
@@ -50,12 +50,12 @@ export const EVAL_VERSIONS: EvalVersion[] = [
       'serve 默认启用 Elastic(6+2+2)，MemorySearchTool 生产接入 Hybrid 改写与零依赖 CJK 分词',
       '新增 hard_constraints 压缩槽位，旁路 ShadowGit 快照（万文件 239ms）检测外部漂移',
     ],
-    outcome: '6 类漂移场景先重读后写 100%、收口率 33.3% → 100%（盲写 0 次）；SWE-bench_Verified (n=50, 15 轮) Pass@1 由 34% (17/50) 提至 48% (23/50)，补丁通过率 100% (23/23)，推理 Token 降 26.2%，Cache 命中率稳定 88.4%–88.5%。',
+    outcome: '6 类漂移场景先重读后写 100%、收口率 33.3% → 100%（盲写 0 次）；SWE-bench_Verified (n=50, 15 轮) Pass@1 由 34% (17/50) 提至 46% (23/50)，补丁通过率 100% (23/23)，推理 Token 降 26.2%，Cache 命中率稳定 88.4%–88.5%。',
   },
   {
     version: 'v4',
     title: '只读锚点恢复与强压续写验证',
-    commits: ['8e6b456'],
+    commits: ['8490c91', 'cb815c8'],
     trigger: '针对 SWE-bench 早期强制压缩后丢失已读文件上下文的问题，引入探索期只读锚点保留。',
     changes: [
       '压缩摘要保留 inspected_anchors 只读锚点，避免重读耗尽 15 轮预算',
@@ -73,22 +73,22 @@ export const EVAL_KPIS: EvalKpi[] = [
     beforeLabel: 'v2 多态 edit Schema (17/50)',
     beforeValue: 34.0,
     afterLabel: 'v3 扁平 Schema + 熔断 (23/50)',
-    afterValue: 48.0,
+    afterValue: 46.0,
     unit: '%',
-    deltaText: '+14.0 pp（补丁 23/23 全过，推理 -26.2%）',
+    deltaText: '+12.0 pp（补丁 23/23 全过，推理 -26.2%）',
     commitRef: 'f8386fa',
   },
   {
     id: 'compaction-resume',
     label: 'SWE-bench 强压续写通过率',
-    benchmark: 'SWE-bench Compaction Resume A/B',
+    benchmark: 'SWE-bench Compaction Resume A/B（样本量未注明）',
     beforeLabel: 'v3 无锚点压缩 (39%)',
     beforeValue: 39.0,
     afterLabel: 'v4 只读锚点恢复 (70%)',
     afterValue: 70.0,
     unit: '%',
     deltaText: '+31.0 pp（输入 Token -51.1%）',
-    commitRef: '8e6b456',
+    commitRef: 'cb815c8',
   },
   {
     id: 'origin-pools-p95',
@@ -149,7 +149,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Rust 单二进制',
     openCode: 'TypeScript / Go',
     claudeCode: 'TypeScript (Node/Bun)',
-    orangeAgent: '纯 Rust 单二进制（12.74 MB，冷启动 8.64 ms）',
+    orangeAgent: '纯 Rust 单二进制（12.74 MB，冷启动 P50 8.64 ms）',
   },
   {
     dimension: '工具面设计',
@@ -257,7 +257,7 @@ export const TRADE_OFFS: TradeOffItem[] = [
   {
     id: 'to-6',
     title: '为什么采用 SKILL.md + Hooks + 懒加载 MCP，而不是内嵌 V8/JS 插件引擎？',
-    decision: '用零运行时开销的开放标准组合完成扩展，保持 12.74 MB 单二进制与 8.64 ms 冷启动。',
+    decision: '用零运行时开销的开放标准组合完成扩展，保持 12.74 MB 单二进制与 8.64 ms（P50）冷启动。',
     whyNotAlternatives: [
       '在 Rust 中内嵌 V8/Deno Core 运行 TS 插件会把单二进制撑大到 80MB+，显著拖慢构建与冷启动。',
     ],

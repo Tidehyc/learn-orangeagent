@@ -17,7 +17,7 @@ export default function TimelinePage() {
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-          Git 演进时间线（14 个真实里程碑）
+          Git 演进时间线（截至 2026-12-02 的 14 个真实里程碑）
         </h1>
         <p className="text-base text-[var(--text-secondary)]">
           从首日流式协议地基（1,934 LOC）到完整 Daemon / ACP 守护（41,589 LOC），按真实 Git 提交顺序回溯 OrangeAgent 的生长轨迹。
@@ -96,14 +96,18 @@ export default function TimelinePage() {
                         <span>Diff ({prevId}→{m.id})</span>
                       </Link>
                     )}
-                    {lesson && (
+                    {lesson ? (
                       <Link
                         href={`/zh/lessons/${lesson.id}/`}
                         className="inline-flex items-center gap-1 rounded-lg bg-orange-500/10 px-3 py-1.5 text-[13px] font-semibold text-orange-700 hover:bg-orange-500/20 dark:text-orange-400"
                       >
-                        <span>{lesson.id}: {lesson.title}</span>
+                        <span>对应课程 {lesson.id}: {lesson.title}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)]">
+                        并发调度内容并入对应课程 s13
+                      </span>
                     )}
                   </div>
                 </div>

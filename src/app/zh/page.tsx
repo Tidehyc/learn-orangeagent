@@ -12,7 +12,7 @@ export default function ZhHomePage() {
         <div className="flex flex-col justify-center">
         <div className="inline-flex items-center gap-2 self-start rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-[13px] font-medium text-orange-700 dark:text-orange-400">
           <Flame className="h-3.5 w-3.5" />
-          <span>全 13 课（s01–s13）与 14 个 Git 里程碑源码对比已就绪</span>
+          <span>全 13 课（s01–s13）与截至 2026-12-02 的 14 个 Git 里程碑源码对比已就绪</span>
         </div>
 
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
@@ -43,9 +43,9 @@ export default function ZhHomePage() {
         <div className="grid h-full auto-rows-fr grid-cols-2 grid-rows-[1fr_1fr] gap-3 self-stretch font-mono text-[13px] sm:text-sm">
           {[
             '12.74 MB 单二进制',
-            '8.64 ms 冷启动',
+            '8.64 ms 冷启动 P50',
             '#![forbid(unsafe_code)]',
-            'SWE-bench 48% (23/50)',
+            'SWE-bench 46% (23/50)',
           ].map((badge) => (
             <span
               key={badge}

@@ -44,7 +44,7 @@ export default function EvalLabPage() {
       <section className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-bold text-[var(--text-primary)]">
-            四代评测驱动演进路线（v0 → v4）
+            五代评测驱动演进路线（v0 → v4）
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             从确定性离线基线到生产级主链路闭环与锚点保留优化的完整账本。
