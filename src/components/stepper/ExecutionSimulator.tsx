@@ -157,14 +157,15 @@ export function ExecutionSimulator({
 
       {/* Horizontal Execution Stage Track */}
       <div className="border-b border-[var(--border-color)] bg-[var(--bg-primary)]/40 px-4 py-3.5 sm:px-6">
-        <div className="code-scroll flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
+        <div className="code-scroll flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:gap-2 sm:overflow-visible">
           {config.stages.map((stage, idx) => {
             const isActive = idx === currentStep?.activeStageIndex;
             const isPast = idx < (currentStep?.activeStageIndex ?? 0);
             return (
-              <div key={stage} className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <div key={stage} className="flex min-w-[132px] flex-1 items-center gap-1.5 sm:min-w-0 sm:gap-2">
                 <div
-                  className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
+                  title={stage}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-center text-[12px] font-medium transition-colors sm:text-[13px] ${
                     isActive
                       ? 'border-orange-500 bg-orange-500/15 font-semibold text-orange-700 dark:text-orange-400'
                       : isPast
@@ -172,13 +173,13 @@ export function ExecutionSimulator({
                       : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'
                   }`}
                 >
-                  <span className="font-mono text-[13px] ">
+                  <span className="shrink-0 font-mono text-[12px] sm:text-[13px]">
                     {idx + 1}
                   </span>
-                  <span>{stage}</span>
+                  <span className="truncate">{stage}</span>
                 </div>
                 {idx < config.stages.length - 1 && (
-                  <span className="text-[13px] text-[var(--text-secondary)]">
+                  <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
                     →
                   </span>
                 )}

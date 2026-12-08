@@ -8,9 +8,9 @@ export default function ZhHomePage() {
   return (
     <main className="mx-auto max-w-[1440px] space-y-14 px-4 py-10 sm:px-8 sm:py-14">
       {/* Hero */}
-      <section className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:p-12">
-        <div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-[13px] font-medium text-orange-700 dark:text-orange-400">
+      <section className="grid grid-cols-1 items-stretch gap-10 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:p-12">
+        <div className="flex flex-col justify-center">
+        <div className="inline-flex items-center gap-2 self-start rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-[13px] font-medium text-orange-700 dark:text-orange-400">
           <Flame className="h-3.5 w-3.5" />
           <span>全 13 课（s01–s13）与 14 个 Git 里程碑源码对比已就绪</span>
         </div>
@@ -24,7 +24,7 @@ export default function ZhHomePage() {
         </p>
 
         </div>
-        <div className="grid grid-cols-2 gap-3 font-mono text-[13px] sm:text-sm">
+        <div className="grid h-full grid-cols-2 grid-rows-2 gap-3 font-mono text-[13px] sm:text-sm">
           {[
             '12.74 MB 单二进制',
             '8.64 ms 冷启动',
@@ -33,7 +33,7 @@ export default function ZhHomePage() {
           ].map((badge) => (
             <span
               key={badge}
-              className="flex min-h-20 items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-4 py-4 text-center font-semibold text-[var(--text-primary)]"
+              className="flex h-full min-h-20 items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-muted)] px-4 py-4 text-center font-semibold text-[var(--text-primary)]"
             >
               {badge}
             </span>
