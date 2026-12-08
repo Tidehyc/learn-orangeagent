@@ -73,7 +73,7 @@ export function CompareClient() {
     setErrorMsg(null);
     Promise.all(
       needed.map(async (id) => {
-        const res = await fetch(`/data/snapshots/${id}.json`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/data/snapshots/${id}.json`);
         if (!res.ok) throw new Error(`加载快照 ${id} 失败 (${res.status})`);
         const json = (await res.json()) as SnapshotPayload;
         return [id, json] as const;
