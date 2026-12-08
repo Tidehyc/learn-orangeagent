@@ -13,7 +13,10 @@ export default function RootRedirectPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <meta httpEquiv="refresh" content="0;url=/zh/" />
+      <meta
+        httpEquiv="refresh"
+        content={`0;url=${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/zh/`}
+      />
       <h1 className="text-xl font-semibold">Learn OrangeAgent</h1>
       <p className="text-sm text-[var(--text-secondary)]">
         正在跳转至中文学习主站…
