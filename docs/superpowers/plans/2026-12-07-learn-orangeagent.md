@@ -52,6 +52,6 @@
 - [x] **Step 5**: Run `npm test`, `npm run typecheck`, `npm run build` and commit.
 
 ### Phase 4 — Eval Lab (`/zh/eval/`) & Final Static Export Verification
-- [ ] **Step 1**: Author `src/content/zh/eval.ts` from `/home/tide/Projects/Agent/orangeagent-notes/评测/11-评测驱动架构演进路线图与全周期账本.md` and `03-架构选型与横向取舍.md` (EDD `v0→v3→v4` timeline, verified KPI charts, 6-agent matrix, 6 trade-off cards — sanitized for public engineering readers).
-- [ ] **Step 2**: Implement `src/components/eval/MetricComparisonChart.tsx`, `TradeOffAccordion.tsx`, and `src/app/zh/eval/page.tsx`.
-- [ ] **Step 3**: Run `npm run sync-data`, `npm test`, `npm run typecheck`, `npm run build` and verify all routes in `out/`.
+- [x] **Step 1**: Author `src/content/zh/eval.ts` from `/home/tide/Projects/Agent/orangeagent-notes/评测/11-评测驱动架构演进路线图与全周期账本.md` and `03-架构选型与横向取舍.md` (EDD `v0→v3→v4` timeline, verified KPI charts, 6-agent matrix, 6 trade-off cards — sanitized for public engineering readers).
+- [x] **Step 2**: Implement `src/components/eval/MetricComparisonChart.tsx`, `TradeOffAccordion.tsx`, and `src/app/zh/eval/page.tsx`.
+- [x] **Step 3**: Run `npm run sync-data`, `npm test`, `npm run typecheck`, `npm run build` and verify all routes in `out/`.
