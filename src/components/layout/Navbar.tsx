@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sun, Moon, Github, Flame, Menu, X } from 'lucide-react';
+import { Sun, Moon, Github, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from './ThemeProvider';
 import { getDict } from '@/lib/i18n';
@@ -36,9 +36,44 @@ export function Navbar() {
           href="/zh/"
           className="flex items-center gap-2 font-semibold tracking-tight text-[var(--text-primary)]"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-sm">
-            <Flame className="h-4 w-4" />
-          </span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 32 32"
+            className="h-7 w-7 shrink-0"
+            aria-hidden="true"
+          >
+            <defs>
+              <radialGradient id="navOrangeBody" cx="38%" cy="35%" r="65%">
+                <stop offset="0%" stopColor="#fb923c" />
+                <stop offset="55%" stopColor="#f97316" />
+                <stop offset="100%" stopColor="#ea580c" />
+              </radialGradient>
+              <linearGradient id="navLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#22c55e" />
+                <stop offset="100%" stopColor="#16a34a" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M16 7.5 C16 5.2, 16.8 3.8, 18.2 3"
+              fill="none"
+              stroke="#78350f"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M16.2 6.8 C18.5 3.6, 22.8 3.6, 24.4 5.8 C22.4 8.2, 18.4 8.6, 16.2 6.8 Z"
+              fill="url(#navLeafGrad)"
+            />
+            <circle cx="16" cy="18" r="11" fill="url(#navOrangeBody)" />
+            <path
+              d="M10.5 14.2 A7.2 7.2 0 0 1 15.8 10.6"
+              fill="none"
+              stroke="#fff7ed"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              opacity="0.65"
+            />
+          </svg>
           <span className="whitespace-nowrap text-sm sm:text-base">{dict.brand}</span>
         </Link>
 
