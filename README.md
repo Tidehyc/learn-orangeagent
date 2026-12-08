@@ -43,6 +43,10 @@ npm test         # vitest
 NEXT_PUBLIC_BASE_PATH=/learn-orangeagent npm run build
 ```
 
+## 自动部署
+
+推送到 `master` 分支或手动触发时，[.github/workflows/ci-deploy.yml](.github/workflows/ci-deploy.yml) 会自动执行 `npm test`、带子路径的静态构建与 `npm run typecheck`，并将 `out/` 发布到 `gh-pages` 分支。
+
 ## License
 
 [MIT](LICENSE)
