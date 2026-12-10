@@ -12,13 +12,13 @@ export const LESSON_S07: LessonContent = {
     'Context compaction has two lines of defense: first, at ingress before tool results enter messages[], outputs exceeding 30KB/500 lines are spilled to disk leaving only a head/tail pointer (never mutated afterward, preserving 100% of prefix cache); second, when tokens reach the 75% high watermark, history is split along atomic "ToolCall + all paired ToolResults" boundaries, summarizing older history into a structured CompactionSummary while keeping the most recent 20% hot tail verbatim.',
   keySymbols: ['SpillConfig', 'spill_tool_output', 'CompactionConfig', 'CompactionSummary', 'DEFAULT_WATERMARK_RATIO'],
   coreSkeleton: `// Line of defense 1: 30KB / 500-line ingress spill pointer, never mutated after enqueue to preserve Prompt Cache
-let outcome = spill_tool_output(artifacts_root, turn_id, call_id, &raw_output)?;
+let outcome = spill_tool_output(artifacts_root, turn_id, call_id, &raw_output, &spill_config)?;
 
 // Line of defense 2: at 75% high watermark, split on atomic group boundaries: old history -> CompactionSummary, recent 20% -> kept verbatim
 if estimated_tokens >= config.high_watermark_tokens() {
-    let split_idx = find_atomic_group_boundary(&messages, config.protected_tail_tokens());
+    let split_idx = find_atomic_split_index(&messages, config.protected_tail_tokens());
     let summary = summarizer.summarize(&messages[..split_idx]).await?;
-    replace_prefix_with_summary(&mut messages, split_idx, summary);
+    compact_if_needed(&mut messages, split_idx, summary);
 }`,
   simulator: {
     title: 'Two-Stage Context Compaction & Atomic Boundary Simulator',
@@ -122,17 +122,19 @@ if estimated_tokens >= config.high_watermark_tokens() {
       'Long-running agent tasks past 30 turns inevitably hit two walls: a single massive tool output blowing up the window, or multi-turn conversation accumulating near the context limit. Naive truncation or retroactive message deletion causes disasters:',
     painPoints: [
       'Retroactively deleting or rewriting earlier ToolResults (so-called post-hoc micro-compaction) breaks prefix byte identity and invalidates the entire expensive Prompt Cache.',
+      'Balancing when to compact vs. keeping recent context: waiting until ContextOverflow means the request has already failed, while compacting all history wipes out files just edited in recent turns.',
       'Hard-cutting history by message count or token count easily splits an Assistant tool_use from its subsequent tool_result, causing the model API to return 400 Invalid Request.',
       'Free-form prose summaries easily drop which files were already modified and what hard constraints the user set, causing the agent to repeat mistakes after compaction.',
     ],
   },
   solution: {
     summary:
-      'In orangeagent-context, all of these issues are solved with "ingress spill-to-disk pointers + 75% high-watermark structured atomic compaction":',
+      'In orangeagent-context, four targeted mechanisms solve each of these problems in order:',
     keyIdeas: [
       'Ingress Spill-to-Disk (30KB / 500-line threshold): oversized outputs are spilled to the artifacts directory before enqueuing; messages[] receives only the first 80 lines + last 80 lines + file path pointer, and is never modified afterward, protecting 100% of the cache.',
-      '75% high watermark + 20% protected hot tail: compaction triggers when estimated tokens reach 75%, accumulating roughly 20% of the window from the tail backward to keep verbatim.',
-      'Atomic closure boundary + 7-section structured summary: split points strictly align to "User turn / complete ToolCall+ToolResult group", and the summary enforces 7 fixed fields including Goal, Modified Files, Key Decisions, Hard Constraints, and Pending & Errors.',
+      '75% high watermark + 20% protected hot tail: compaction triggers proactively when estimated tokens reach 75%, accumulating roughly 20% of the window from the tail backward to keep verbatim.',
+      'Atomic closure boundary splitting: split points strictly align to "User turn / complete ToolCall+ToolResult group" atomic closures so tool call/result pairs are never torn apart.',
+      '7-section structured CompactionSummary: the summary enforces 7 fixed fields including Goal, Modified Files, Key Decisions, Hard Constraints, and Pending & Errors so critical engineering rules never evaporate.',
     ],
   },
   walkthrough: [

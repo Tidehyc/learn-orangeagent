@@ -109,7 +109,7 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
         ],
         metrics: [
           { label: 'ConcurrencyMode', value: 'ReadOnlyParallel', tone: 'accent' },
-          { label: 'ReadFileTracker', value: 'sha256(src/lib.rs) recorded', tone: 'success' },
+          { label: 'ReadFileTracker', value: 'fnv1a_64(src/lib.rs) recorded', tone: 'success' },
           { label: 'Toolset', value: '6+2 Golden Tools', tone: 'default' },
         ],
         logLine: 'ReadTool recorded content hash for src/lib.rs',
@@ -117,7 +117,7 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
       {
         id: 'tool-4',
         title: '4. Retry edit atomically on disk, then verify with bash',
-        caption: 'EditTool verifies the hash matches, applies multi-hunk replacements in memory, and writes atomically; the model then runs bash to verify tests pass before summarizing.',
+        caption: 'EditTool verifies the hash matches, applies the exact or fuzzy-indent replacement in memory, and writes atomically; the model then runs bash to verify tests pass before summarizing.',
         activeStageIndex: 4,
         messages: [
           {
@@ -150,20 +150,22 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
   },
   problem: {
     summary:
-      'Giving an Agent only a single catch-all bash tool can theoretically do anything, but in engineering practice it quickly hits three walls:',
+      'Giving an Agent only a single catch-all bash tool can theoretically do anything, but in engineering practice it quickly hits four walls:',
     painPoints: [
-      'Editing large files with sed/cat frequently breaks indentation and quotes, making partial rollback or clean Unified Diffs difficult.',
-      'Blind writes and concurrent races: models often overwrite files without reading them first or after external edits, silently clobbering code.',
-      'Adding a match arm to the main loop for every new tool bloats the core loop, and any shift in tool ordering invalidates the prefix cache.',
+      'Fragile edits: editing large files with sed/cat frequently breaks indentation and quotes, making partial rollback difficult and yielding no clean Unified Diff on failure.',
+      'Blind overwrites: models often overwrite files without reading them first, or after external edits have changed the file on disk, silently clobbering code.',
+      'Loop bloat & cache busting: adding a match arm to the main loop for every new tool bloats the core loop, and any shift in tool ordering invalidates the prefix cache.',
+      'Parallel races & process leaks: executing multiple tool calls in one turn without read/write isolation causes state races, while killing only the parent bash process on timeout or cancellation leaks child processes as orphans.',
     ],
   },
   solution: {
     summary:
-      'Keep the s01 main loop completely untouched and converge the tool system onto "Unified Trait + Deterministic Registry + 6+2 Golden Toolset":',
+      'Keep the s01 main loop completely untouched and organize the tool system around "6+2 Golden Toolset + Read-Before-Write + Unified Deterministic Registry + Concurrency & Process Isolation":',
     keyIdeas: [
-      'Unified Tool Trait & safe-by-default concurrency: every tool implements name / parameters_schema / execute; ConcurrencyMode defaults conservatively to ExclusiveSequential, with only pure read-only tools opting into ReadOnlyParallel.',
-      'BTreeMap deterministic registry: ToolRegistry deliberately uses BTreeMap instead of HashMap so exported definitions() JSON Schemas stay in identical order across runs, protecting the Prompt Cache.',
-      'Blind-write guard & atomic writes: ReadTool records file hashes in ReadFileTracker, EditTool enforces read-before-edit and in-memory full matching before atomic rename, and BashTool isolates commands in a dedicated PGID process group to prevent orphan leaks.',
+      '6+2 Golden Toolset & structured editing: split capabilities into read/write/edit/bash/glob/grep plus ask_user/subagent; EditTool takes a flat { path, old_text, new_text, replace_all? } schema, validates uniqueness and applies the replacement in memory first (falling back to fuzzy indentation matching if exact match fails), commits via temp-file atomic rename, and returns a clean Unified Diff.',
+      'ReadFileTracker blind-write & conflict guard: ReadTool records file paths and content hashes in ReadFileTracker while returning numbered lines; EditTool and WriteTool must verify the file was read and its hash has not drifted before writing.',
+      'Unified Tool Trait & BTreeMap deterministic registry: every tool implements name / parameters_schema / execute so new tools register into ToolRegistry without touching the main loop; ToolRegistry deliberately uses BTreeMap instead of HashMap so exported tools[] stay in identical alphabetical order, protecting the Prompt Cache.',
+      'Safe-by-default ConcurrencyMode & PGID process-group cleanup: ConcurrencyMode defaults conservatively to ExclusiveSequential, with only pure read-only tools (read/grep/glob) opting into ReadOnlyParallel; BashTool spawns each command in its own PGID process group so timeouts or cancellations reap the entire descendant tree.',
     ],
   },
   walkthrough: [
@@ -184,12 +186,12 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
         'Never feed binary files into context: ReadTool sniffs the first 8KB for NUL bytes and immediately rejects binary files with a clear hint.',
     },
     {
-      heading: '3. Multi-hunk fuzzy indentation editing & PGID-safe Shell',
+      heading: '3. Flat-schema fuzzy indentation editing & PGID-safe Shell',
       filePath: 'crates/orangeagent-harness/src/tools/edit.rs',
       explanation:
-        'EditTool accepts multiple EditHunks in a single call, applies them all in memory first (falling back to whitespace-trimmed indentation matching if exact match fails), and commits via temp-file atomic rename. BashTool spawns each command in its own PGID so timeouts or cancellations reap the entire child tree.',
+        'EditTool exposes a strict flat { path, old_text, new_text, replace_all? } schema (with additionalProperties: false), validates uniqueness and applies the replacement in memory first (falling back to whitespace-trimmed indentation matching while preserving original file indentation and line endings), then commits via temp-file atomic rename. BashTool spawns each command in its own PGID so timeouts or cancellations reap the entire child tree.',
       pitfall:
-        'Never leave half-applied multi-hunk edits on disk when a later hunk fails; validating every hunk in memory before atomic swap is non-negotiable.',
+        'If old_text matches multiple locations and replace_all: true is not explicitly set, EditTool must reject with an ambiguity error instead of guessing the first match; all checks and replacements happen in memory before atomic swap.',
     },
   ],
   changesFromPrev: [
@@ -262,7 +264,7 @@ let guard = if supports_parallel {
       },
       {
         dimension: 'Code Editing Primitive',
-        orangeAgent: 'Structured edit/write JSON tools + in-memory multi-hunk fuzzy match + ReadFileTracker',
+        orangeAgent: 'Flat structured edit/write JSON tools (old_text/new_text) + in-memory fuzzy indent match + ReadFileTracker',
         codexCli: 'Dedicated apply-patch crate parsing a free-form multi-file patch protocol',
       },
       {
@@ -305,7 +307,7 @@ let guard = if supports_parallel {
         symbol: 'EditTool',
         kind: 'Struct',
         file: 'crates/orangeagent-harness/src/tools/edit.rs',
-        responsibility: 'Enforces read-before-write, multi-hunk fuzzy indentation matching, and atomic disk writes',
+        responsibility: 'Enforces read-before-write, uniqueness/fuzzy-indentation matching, and atomic disk writes',
       },
     ],
     decisions: [

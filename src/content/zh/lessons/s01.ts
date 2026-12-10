@@ -22,7 +22,7 @@ export const LESSON_S01: LessonContent = {
 
         let results = execute_tools(&reply.tool_calls);
         messages.extend(results);
-        messages.extend(steer_queue.drain_user_messages());
+        messages.extend(steer_queue.drain_all());
     }
 }`,
   simulator: {
@@ -48,7 +48,7 @@ export const LESSON_S01: LessonContent = {
           { label: 'stop_reason', value: '—', tone: 'default' },
           { label: 'messages.len()', value: '1', tone: 'accent' },
         ],
-        logLine: 'AgentLoop::run(user_prompt) started',
+        logLine: 'AgentLoop::run_turn(user_prompt) started',
       },
       {
         id: 'loop-2',
@@ -141,7 +141,7 @@ export const LESSON_S01: LessonContent = {
         ],
         metrics: [
           { label: 'Loop Turn', value: 'Turn #2', tone: 'accent' },
-          { label: '执行屏障', value: 'StateMutatingSequential', tone: 'warning' },
+          { label: '执行屏障', value: 'ExclusiveSequential', tone: 'warning' },
           { label: 'messages.len()', value: '5', tone: 'accent' },
         ],
         logLine: 'tool::edit("Cargo.toml") -> 1 hunk applied',
@@ -189,16 +189,16 @@ export const LESSON_S01: LessonContent = {
     painPoints: [
       '单次问答没有环境反馈：模型看不到真实报错和文件内容，只能凭训练记忆瞎猜。',
       '盲目并发或串行都走不通：单轮吐出多个 read 时串行太慢；但把 edit 和 read 一起乱序并发又会写坏文件。',
-      '缺少边界保护容易失控：模型一旦输出残缺 JSON 参数或长任务方向跑偏，没有有界自愈和中途插话通道就会无限空转。',
+      '缺少边界保护容易失控：模型一旦输出残缺 JSON 参数、陷入死循环或长任务方向跑偏，没有有界自愈和中途插话通道就会无限空转。',
     ],
   },
   solution: {
     summary:
-      '保持最外层 while 循环极致简单，只做三件轻量而正交的工程增强：',
+      '把 AgentLoop 收敛成“极简闭环 + 并发调度 + 边界保护”三层正交设计：',
     keyIdeas: [
-      '只读并发、变更串行：工具声明自己是只读还是状态变更，主循环自动把连续只读工具合并并发执行，遇到写操作自动串行。',
-      '有界自愈：模型吐出坏 JSON 时把错误信息包装成 ToolResult 喂回模型自修，但严格限制最大重试次数防止死循环。',
-      '轮间插话（SteerQueue）与 Hook 拦截：用户在终端敲入的纠偏指令会在当前工具批次完成后无感注入下一轮，无需等整个任务跑完。',
+      '极简 ReAct 主循环闭环：每轮发请求 → 收集 ToolCall → 执行工具并将 ToolResult 回填进 messages[]，直到无新工具调用才退出，让模型基于真实反馈持续迭代。',
+      '只读并发、变更串行：工具声明自己是只读还是状态变更，主循环自动把连续只读工具合并并发执行（join_all），遇到写操作自动串行。',
+      '有界自愈与中途纠偏：坏 JSON 参数包装成错误 ToolResult 喂回模型自修并严格限制最大重试次数，配合 max_iterations 防死循环，并通过 SteerQueue 在当前工具批次完成后无感注入用户纠偏（Hook 扩展点亦统一挂在轮次/工具边界）。',
     ],
   },
   walkthrough: [
@@ -208,7 +208,7 @@ export const LESSON_S01: LessonContent = {
       explanation:
         '在参考实现 OrangeAgent 中，AgentLoop 做的事情和上面展示的极简骨架一模一样：发请求 → 收集 ToolCall → 没工具就退出，有工具就执行并追加结果。所有日志、审批和 UI 渲染都通过事件流往外广播，绝不把业务耦合进循环体。',
       pitfall:
-        '每轮必须严格设置 max_turns 上限；否则当模型陷入“改错 → 测试失败 → 再改错”的死胡同时，账单会一直烧下去。',
+        '每轮必须严格设置 max_iterations 上限；否则当模型陷入“改错 → 测试失败 → 再改错”的死胡同时，账单会一直烧下去。',
     },
     {
       heading: '2. 连续只读并发，遇到写操作自动串行',
@@ -335,7 +335,7 @@ pub(crate) struct SessionIo {
         symbol: 'Tool',
         kind: 'Trait',
         file: 'crates/orangeagent-core/src/tool.rs',
-        responsibility: '定义工具 Schema、并发模式（ReadOnlyParallel / StateMutatingSequential）与执行入口',
+        responsibility: '定义工具 Schema、并发模式（ReadOnlyParallel / ExclusiveSequential）与执行入口',
       },
       {
         symbol: 'SteerQueue',

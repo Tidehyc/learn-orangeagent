@@ -15,7 +15,7 @@ export const LESSON_S03: LessonContent = {
 pub struct SseLineDecoder { buf: Vec<u8> }
 
 impl SseLineDecoder {
-    pub fn push(&mut self, chunk: &[u8]) -> Vec<String> {
+    pub fn push_bytes(&mut self, chunk: &[u8]) -> Vec<String> {
         self.buf.extend_from_slice(chunk);
         drain_complete_lines(&mut self.buf)
     }
@@ -69,12 +69,12 @@ impl SseLineDecoder {
           { label: 'UTF-8 Safety', value: '0 garbled characters', tone: 'success' },
           { label: 'Event Stream', value: 'TextDelta', tone: 'default' },
         ],
-        logLine: 'SseLineDecoder::push(chunk_1 + chunk_2) -> valid UTF-8 line',
+        logLine: 'SseLineDecoder::push_bytes(chunk_1 + chunk_2) -> valid UTF-8 line',
       },
       {
         id: 'stream-3',
         title: '3. Incrementally aggregate ToolCall args and write VCR cassette',
-        caption: 'The model streams tool names and JSON argument fragments across frames; the adapter assembles a complete ToolCallDone and, in record mode, persists events and Usage.',
+        caption: 'The model streams tool names (ToolCallStart) and JSON argument fragments (ToolCallArgsDelta) across frames before Done; in record mode, raw events and Usage are persisted to disk.',
         activeStageIndex: 2,
         messages: [
           {
@@ -84,17 +84,17 @@ impl SseLineDecoder {
           },
           {
             role: 'tool_use',
-            label: 'Assistant · ToolCallDone',
+            label: 'Assistant · ToolCallStart + ArgsDelta',
             content: 'call_01: read(path = "src/main.rs")',
             isNew: true,
           },
         ],
         metrics: [
-          { label: 'Aggregated Event', value: 'ToolCallDelta -> Done', tone: 'accent' },
+          { label: 'Aggregated Event', value: 'ToolCallStart/ArgsDelta -> Done', tone: 'accent' },
           { label: 'VCR Cassette', value: 'Recorded to cassette.jsonl', tone: 'success' },
           { label: 'Token Usage', value: 'in: 412 / out: 38', tone: 'default' },
         ],
-        logLine: 'VcrRecorder appended interaction #1 (FNV-1a request hash)',
+        logLine: 'VcrProvider::record appended interaction #1 (FNV-1a request hash)',
       },
       {
         id: 'stream-4',
@@ -126,7 +126,7 @@ impl SseLineDecoder {
   },
   problem: {
     summary:
-      'Live LLM APIs are the most unpredictable external dependency: network jitter, multi-byte characters split across TCP packets, 429 rate limits, and context overflows happen anytime. Without a dedicated streaming and replay layer, an Agent quickly runs into two traps:',
+      'Live LLM APIs are the most unpredictable external dependency: network jitter, multi-byte characters split across TCP packets, 429 rate limits, and context overflows happen anytime. Without a dedicated streaming and replay layer, an Agent quickly runs into three traps:',
     painPoints: [
       'Decoding UTF-8 per raw TCP chunk replaces split CJK characters or Emoji with U+FFFD garbage, even breaking JSON tool-argument parsing.',
       'Vendor SSE protocols differ wildly (OpenAI Chat vs. Anthropic Messages); coupling business logic directly scatters branches everywhere.',
@@ -138,7 +138,7 @@ impl SseLineDecoder {
       'Isolate "network stream decoding" and "provider protocol translation" into a standalone orangeagent-ai crate, unifying live requests and VCR replay behind one LlmProvider trait:',
     keyIdeas: [
       'Byte-level SseLineDecoder: maintains an internal Vec<u8> buffer, splitting complete lines strictly on 0x0A (\\n) before UTF-8 decoding and SSE data: parsing, eliminating cross-packet character tearing.',
-      'Unified StreamEvent protocol: OpenAiChatProvider and AnthropicProvider absorb vendor SSE differences internally and emit only TextDelta / ToolCallDelta / Done / Usage.',
+      'Unified StreamEvent protocol: OpenAiChatProvider and AnthropicProvider absorb vendor SSE differences internally and emit only TextDelta / ToolCallStart / ToolCallArgsDelta / Done / Usage.',
       'VcrProvider & fault injection: normalizes requests into FNV-1a hashes to match JSONL cassettes, natively supporting recorded RateLimited / ContextOverflow / Network VcrErrorKinds.',
     ],
   },
@@ -265,7 +265,7 @@ impl SseLineDecoder {
       {
         symbol: 'LlmProvider',
         kind: 'Trait',
-        file: 'crates/orangeagent-ai/src/types.rs',
+        file: 'crates/orangeagent-ai/src/providers/mod.rs',
         responsibility: 'Unified streaming invocation interface for all model providers and VCR replay',
       },
       {

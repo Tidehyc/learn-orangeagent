@@ -16,7 +16,7 @@ let config = PoolConfig::server_default(); // elastic(6, 2, 2)
 
 // 单会话内严格经由 SessionLane 串行推进；支持 User 打断抢占与轮间 Inject 合并
 let permit = origin_pools.acquire(origin, cancel).await?;
-let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
+let receipt = spine_scheduler.submit(turn_request).await?;
 // Daemon 通过 UDS / SSE 与 ACP (JSON-RPC) 同时服务 CLI、Cron 与 IDE 插件`,
   simulator: {
     title: '双池调度、Lane 串行与 Daemon 抢占剧场',
@@ -85,7 +85,7 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
         metrics: [
           { label: 'JSONL 并发写', value: '0（Lane 串行保证）', tone: 'success' },
           { label: '等待追踪', value: 'TrackedWaiter RAII', tone: 'accent' },
-          { label: '插话合并', value: 'Queue / Steer / Interrupt', tone: 'default' },
+          { label: '忙时策略', value: 'Append / Inject / Interrupt', tone: 'default' },
         ],
         logLine: 'SessionLane serialized concurrent submit on sess_01',
       },
@@ -124,9 +124,9 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
     summary:
       '在 orangeagent-spine 与 orangeagent-cli 中构建“Lane 会话串行 + OriginPools 前后台双池 + Daemon 多端协议”：',
     keyIdeas: [
-      'SessionLane 单会话串行：每个活跃 session_id 拥有独立 Lane，保证单会话内严格串行执行，支持 Queue（排队）、Steer（轮间注入）与 Interrupt（前台抢占）。',
+      'SessionLane 单会话串行：每个活跃 session_id 拥有独立 Lane，保证单会话内严格串行执行，支持 Append（排队）、Inject（轮间注入）与 Interrupt（前台抢占）。',
       'OriginPools 双池隔离（6+2+2）：区分前台 User 与后台 System 来源，默认 6 个用户独占槽 + 2 个系统槽 + 2 个弹性共享槽，彻底杜绝后台任务饿死前台交互。',
-      'TrackedWaiter 优雅排空与多端接入：用 RAII Drop 计数追踪所有在途请求确保停机零泄露，配合 flock 文件锁防 Daemon 双开，对外同时提供 UDS/SSE 与 ACP IDE 协议。',
+      'TrackedWaiter 优雅排空：用 RAII Drop 计数追踪所有在途请求，确保停机前排空落盘、零脏状态（另配 flock 文件锁防 Daemon 双开，并对外统一提供 UDS/SSE 与 ACP IDE 协议）。',
     ],
   },
   walkthrough: [
@@ -148,8 +148,8 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
     },
   ],
   changesFromPrev: [
-    '在 orangeagent-spine 中落地 SessionLane（串行/插话/抢占）、OriginPools（6+2+2）与 flock 文件锁。',
-    '在 orangeagent-cli 中完成 Daemon 守护进程、Cron 调度与 ACP IDE 传输协议，达成 13 课完整架构闭环。',
+    '在 orangeagent-spine 中落地 SessionLane（串行/注入/抢占）、OriginPools（6+2+2）、flock 文件锁以及 Daemon / ACP IDE 传输层。',
+    '在 orangeagent-cli 中接通 Daemon 启动入口与 Cron 定时调度，达成 13 课完整架构闭环。',
   ],
   tryIt: {
     description: '运行 orangeagent-spine 的 Lane 抢占与 OriginPools 隔离测试：',

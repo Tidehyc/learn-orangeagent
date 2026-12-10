@@ -109,7 +109,7 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
         ],
         metrics: [
           { label: 'ConcurrencyMode', value: 'ReadOnlyParallel', tone: 'accent' },
-          { label: 'ReadFileTracker', value: '已记录 sha256(src/lib.rs)', tone: 'success' },
+          { label: 'ReadFileTracker', value: '已记录 fnv1a_64(src/lib.rs)', tone: 'success' },
           { label: '工具数量', value: '6+2 黄金工具集', tone: 'default' },
         ],
         logLine: 'ReadTool recorded content hash for src/lib.rs',
@@ -117,7 +117,7 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
       {
         id: 'tool-4',
         title: '4. 再次 edit 原子落盘，并用 bash 跑测收口',
-        caption: 'EditTool 校验哈希一致后在内存完成多 hunk 替换并原子写盘；随后模型调用 bash 跑测试，拿到通过结果后输出纯文本总结。',
+        caption: 'EditTool 校验哈希一致后在内存完成精确/模糊缩进替换并原子写盘；随后模型调用 bash 跑测试，拿到通过结果后输出纯文本总结。',
         activeStageIndex: 4,
         messages: [
           {
@@ -150,20 +150,22 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
   },
   problem: {
     summary:
-      '如果只给 Agent 一个大而全的 bash 工具，虽然理论上什么都能做，但在工程上很快会撞上三堵墙：',
+      '如果只给 Agent 一个大而全的 bash 工具，虽然理论上什么都能做，但在工程上很快会撞上四堵墙：',
     painPoints: [
-      '模型用 sed/cat 改大文件极易破坏缩进与引号，一旦写错很难自动局部回退或拿到干净的 Unified Diff。',
-      '盲写与并发踩踏风险：模型常在不读文件或文件刚被外部修改的情况下直接覆盖写入，造成静默丢代码。',
-      '每加一个新工具就去改主循环的 match 分支，会让核心循环迅速膨胀，且工具顺序稍有变化就会击穿前缀缓存。',
+      '编辑脆弱：模型用 sed/cat 改大文件极易破坏缩进与引号，一旦中途出错很难局部回退，也拿不到干净的 Unified Diff。',
+      '盲写覆盖：模型常在未读文件、或文件刚被外部编辑器修改的情况下直接覆盖写入，造成静默丢代码。',
+      '循环膨胀与缓存失效：每加一个新工具就去改主循环的 match 分支会让核心循环迅速膨胀，且工具顺序稍有变化就会击穿前缀缓存。',
+      '并行踩踏与进程泄漏：模型单轮吐出多个工具调用时若缺乏读写隔离会互相踩踏状态；而 bash 命令超时或取消若只杀父进程，后台派生子进程会成为孤儿泄漏。',
     ],
   },
   solution: {
     summary:
-      '保持 s01 的主循环一行不改，把工具系统收敛为“统一 Trait + 确定性注册表 + 6+2 黄金工具集”：',
+      '保持 s01 的主循环一行不改，围绕“6+2 黄金工具集 + 先读后改 + 统一注册表 + 并发与进程隔离”收口工具系统：',
     keyIdeas: [
-      '统一 Tool Trait 与默认写安全：所有工具实现 name / parameters_schema / execute，ConcurrencyMode 默认保守设为 ExclusiveSequential，只有纯只读工具显式声明 ReadOnlyParallel。',
-      'BTreeMap 确定性注册表：ToolRegistry 刻意使用 BTreeMap 而非 HashMap，确保每次导出 definitions() 的 JSON Schema 顺序完全一致，避免无意间破坏 Prompt Cache。',
-      '防盲写与原子落盘：ReadTool 记录文件哈希到 ReadFileTracker，EditTool 强制先读后改、内存全量匹配成功后再原子写盘，BashTool 用独立 PGID 进程组防止子进程孤儿泄漏。',
+      '6+2 黄金工具集与结构化编辑：拆分出 read/write/edit/bash/glob/grep 与 ask_user/subagent 专用工具；其中 EditTool 采用扁平的 { path, old_text, new_text, replace_all? } 结构化入参，在内存完成唯一性校验与匹配（精确匹配失败时自动降级为缩进模糊匹配），再经临时文件 rename 原子落盘并返回 Unified Diff。',
+      'ReadFileTracker 防盲写与冲突拦截：ReadTool 返回带行号内容时记录路径与内容哈希到 ReadFileTracker，EditTool / WriteTool 落盘前必须校验“已读且哈希未漂移”，未读或被外部改过即直接报错拒绝。',
+      '统一 Tool Trait 与 BTreeMap 确定性注册表：所有工具实现 name / parameters_schema / execute，新增工具只需注册进 ToolRegistry 而不改主循环；注册表刻意用 BTreeMap 而非 HashMap，保证每次导出的 tools[] 永远按字母序排列，守住 Prompt Cache。',
+      '并发安全契约与 PGID 进程组回收：ConcurrencyMode 默认保守设为 ExclusiveSequential，仅 read / grep / glob 等纯只读工具显式声明 ReadOnlyParallel；BashTool 为每次命令创建独立 PGID 进程组，超时或取消时连同后台子进程整组回收。',
     ],
   },
   walkthrough: [
@@ -184,12 +186,12 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
         '不要把二进制文件喂进上下文：ReadTool 会先嗅探前 8KB 字节，发现 NUL 字节立即拒读并提示模型，避免乱码污染上下文。',
     },
     {
-      heading: '3. 多 Hunk 模糊缩进编辑与 PGID 安全 Shell',
+      heading: '3. 扁平结构化模糊缩进编辑与 PGID 安全 Shell',
       filePath: 'crates/orangeagent-harness/src/tools/edit.rs',
       explanation:
-        'EditTool 支持单次传入多个 EditHunk，先在内存里全部应用（精确匹配失败时降级到忽略行首尾空白的缩进模糊匹配），全部通过后再通过临时文件 rename 原子落盘。BashTool 则为每次命令创建独立进程组（PGID），超时或用户取消时连同后台子进程整组回收。',
+        'EditTool 对外暴露扁平的 { path, old_text, new_text, replace_all? } 必填契约（禁用多余字段），先在内存验证唯一性并完成替换（精确匹配失败时降级到忽略行首尾空白的缩进模糊匹配，且自动保留文件原有缩进与换行符），确认有实际改动后再通过临时文件 rename 原子落盘。BashTool 则为每次命令创建独立进程组（PGID），超时或用户取消时连同后台子进程整组回收。',
       pitfall:
-        '多 Hunk 绝不能改一半失败就留在磁盘上；全量在内存验证通过后再原子替换是必须守住的底线。',
+        '当 old_text 在文件中命中多处且未显式传入 replace_all: true 时必须直接报错拒绝，绝不能靠猜去替换第一处；所有校验与替换都在内存完成后再原子替换文件。',
     },
   ],
   changesFromPrev: [
@@ -262,7 +264,7 @@ let guard = if supports_parallel {
       },
       {
         dimension: '代码编辑原语',
-        orangeAgent: '结构化 edit/write JSON 工具 + 内存多 hunk 模糊匹配 + ReadFileTracker',
+        orangeAgent: '扁平 edit/write JSON 工具（old_text/new_text）+ 内存缩进模糊匹配 + ReadFileTracker',
         codexCli: '专用 apply-patch crate 解析自由格式多文件补丁协议',
       },
       {
@@ -305,7 +307,7 @@ let guard = if supports_parallel {
         symbol: 'EditTool',
         kind: 'Struct',
         file: 'crates/orangeagent-harness/src/tools/edit.rs',
-        responsibility: '强制先读后写、多 hunk 模糊缩进匹配与原子写盘',
+        responsibility: '强制先读后写、单块唯一性校验/模糊缩进匹配与原子写盘',
       },
     ],
     decisions: [

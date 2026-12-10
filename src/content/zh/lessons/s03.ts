@@ -15,7 +15,7 @@ export const LESSON_S03: LessonContent = {
 pub struct SseLineDecoder { buf: Vec<u8> }
 
 impl SseLineDecoder {
-    pub fn push(&mut self, chunk: &[u8]) -> Vec<String> {
+    pub fn push_bytes(&mut self, chunk: &[u8]) -> Vec<String> {
         self.buf.extend_from_slice(chunk);
         drain_complete_lines(&mut self.buf)
     }
@@ -49,7 +49,7 @@ impl SseLineDecoder {
       {
         id: 'stream-2',
         title: '2. TCP 分片拆断中文 UTF-8 字节，SseLineDecoder 安全缓冲',
-        caption: '如果直接对每个 TCP chunk 调 from_utf8_lossy，跨分片的汉字会变成乱码 。SseLineDecoder 先攒满整行 \\n 再解码 UTF-8。',
+        caption: '如果直接对每个 TCP chunk 调 from_utf8_lossy，跨分片的汉字会变成乱码（U+FFFD）。SseLineDecoder 先攒满整行 \\n 再解码 UTF-8。',
         activeStageIndex: 1,
         messages: [
           {
@@ -69,12 +69,12 @@ impl SseLineDecoder {
           { label: 'UTF-8 安全', value: '0 个乱码字符', tone: 'success' },
           { label: '事件流', value: 'TextDelta', tone: 'default' },
         ],
-        logLine: 'SseLineDecoder::push(chunk_1 + chunk_2) -> valid UTF-8 line',
+        logLine: 'SseLineDecoder::push_bytes(chunk_1 + chunk_2) -> valid UTF-8 line',
       },
       {
         id: 'stream-3',
         title: '3. 增量聚合 ToolCall 参数并写入 VCR 磁带',
-        caption: '模型分多帧吐出工具名和 JSON 参数片段，适配器聚合为完整 ToolCallDone；若开启录制模式，原始事件与 Usage 一并落盘。',
+        caption: '模型分多帧吐出工具名（ToolCallStart）与 JSON 参数片段（ToolCallArgsDelta），适配器流式产出并在 Done 时收口；若开启录制模式，原始事件与 Usage 一并落盘。',
         activeStageIndex: 2,
         messages: [
           {
@@ -84,17 +84,17 @@ impl SseLineDecoder {
           },
           {
             role: 'tool_use',
-            label: 'Assistant · ToolCallDone',
+            label: 'Assistant · ToolCallStart + ArgsDelta',
             content: 'call_01: read(path = "src/main.rs")',
             isNew: true,
           },
         ],
         metrics: [
-          { label: '聚合事件', value: 'ToolCallDelta -> Done', tone: 'accent' },
+          { label: '聚合事件', value: 'ToolCallStart/ArgsDelta -> Done', tone: 'accent' },
           { label: 'VCR 磁带', value: '已记录 cassette.jsonl', tone: 'success' },
           { label: 'Token Usage', value: 'in: 412 / out: 38', tone: 'default' },
         ],
-        logLine: 'VcrRecorder appended interaction #1 (FNV-1a request hash)',
+        logLine: 'VcrProvider::record appended interaction #1 (FNV-1a request hash)',
       },
       {
         id: 'stream-4',
@@ -126,9 +126,9 @@ impl SseLineDecoder {
   },
   problem: {
     summary:
-      '真实 LLM API 是最不可控的外部依赖：网络抖动、多字节字符被 TCP 截断、限流 429 和上下文溢出随时发生。没有专门的流式协议与回放层，Agent 很快会陷入两个困境：',
+      '真实 LLM API 是最不可控的外部依赖：网络抖动、多字节字符被 TCP 截断、限流 429 和上下文溢出随时发生。没有专门的流式协议与回放层，Agent 很快会陷入三个困境：',
     painPoints: [
-      '直接按 TCP chunk 解码 UTF-8，遇到中文或 Emoji 跨包时会被替换成乱码 ，甚至让 JSON 工具参数解析失败。',
+      '直接按 TCP chunk 解码 UTF-8，遇到中文或 Emoji 跨包时会被替换成乱码（U+FFFD），甚至让 JSON 工具参数解析失败。',
       '不同厂商的 SSE 协议差异巨大（OpenAI Chat、Anthropic Messages 各自一套事件格式），业务层直接耦合会到处写分支。',
       '没有确定性录制回放时，为了测一次 429 退避或上下文溢出压缩，必须真花钱调在线 API 且极难稳定复现。',
     ],
@@ -138,7 +138,7 @@ impl SseLineDecoder {
       '把“网络流解码”和“供应商协议翻译”收口到独立的 orangeagent-ai crate，并用同一个 LlmProvider Trait 统一真实请求与 VCR 回放：',
     keyIdeas: [
       '字节级 SseLineDecoder：内部维护 Vec<u8> 缓冲区，严格先按 0x0A（\\n）切出完整行，再做 UTF-8 解码与 SSE data: 解析，彻底杜绝跨包汉字撕裂。',
-      '统一 StreamEvent 协议：OpenAiChatProvider 与 AnthropicProvider 在内部消化各自 SSE 差异，对外只吐出 TextDelta / ToolCallDelta / Done / Usage。',
+      '统一 StreamEvent 协议：OpenAiChatProvider 与 AnthropicProvider 在内部消化各自 SSE 差异，对外只吐出 TextDelta / ToolCallStart / ToolCallArgsDelta / Done / Usage。',
       'VcrProvider 与故障注入：用 FNV-1a 对请求规范化哈希后匹配 JSONL 磁带，原生支持录制 RateLimited / ContextOverflow / Network 等 VcrErrorKind。',
     ],
   },
@@ -265,7 +265,7 @@ impl SseLineDecoder {
       {
         symbol: 'LlmProvider',
         kind: 'Trait',
-        file: 'crates/orangeagent-ai/src/types.rs',
+        file: 'crates/orangeagent-ai/src/providers/mod.rs',
         responsibility: '统一所有模型供应商与 VCR 回放器的流式调用接口',
       },
       {

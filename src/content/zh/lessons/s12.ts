@@ -13,10 +13,10 @@ export const LESSON_S12: LessonContent = {
   keySymbols: ['SkillMetadata', 'SkillCatalog', 'Bm25ToolIndex', 'McpToolEntry', 'HookPhase'],
   coreSkeleton: `// 1. Skills：启动仅注 YAML frontmatter 摘要，正文由模型按需 read(SKILL.md)
 // 2. MCP：外部工具 > 8 个时进 Okapi BM25 索引，主 tools[] 只暴露稳定的 tool_search + tool_call
-let hits = bm25_index.search("postgres query", 5);
+let hits = bm25_index.search("postgres query", None, 5);
 
 // 3. Hooks：生命周期关键点触发外部 Shell/HTTP（区分 FailOpen 与 FailClosed）
-if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &payload).await {
+if let HookDecision::Deny(reason) = hooks.dispatch(&event).await {
     return ToolOutput::error(reason);
 }`,
   simulator: {
@@ -27,13 +27,13 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
       {
         id: 'ext-1',
         title: '1. 启动态：50 个 MCP 工具进 BM25 索引，20 个 Skills 只放一句摘要',
-        caption: '主 tools[] 仅固定包含 6+2 核心工具与 tool_search，无论外部挂了多少 MCP Server，tools[] 字节数恒定不变。',
+        caption: '主 tools[] 仅固定包含 6+2 核心工具与 tool_search + tool_call，无论外部挂了多少 MCP Server，tools[] 字节数恒定不变。',
         activeStageIndex: 0,
         messages: [
           {
             role: 'system',
             label: 'Static Prefix · Constant Size',
-            content: '<available_skills> 20 条一行摘要 (1.1 KB) | tools[]: 6+2 + tool_search (0 个外部 MCP 膨胀)',
+            content: '<available_skills> 20 条一行摘要 (1.1 KB) | tools[]: 6+2 + tool_search + tool_call (0 个外部 MCP 膨胀)',
             isNew: true,
           },
           {
@@ -104,13 +104,13 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
       },
       {
         id: 'ext-4',
-        title: '4. BeforeToolCall Hook 确定性校验迁移脚本格式',
-        caption: '在写入迁移文件前，外部 Shell Hook（FailClosed 策略）自动检查 SQL 是否包含禁用锁表语句，随后 PostToolUse 触发 LSP 诊断收口。',
+        title: '4. BeforeToolUse Hook 确定性校验迁移脚本格式',
+        caption: '在写入迁移文件前，外部 Shell Hook（FailClosed 策略）自动检查 SQL 是否包含禁用锁表语句，随后 AfterToolUse 触发 LSP 诊断收口。',
         activeStageIndex: 3,
         messages: [
           {
             role: 'system',
-            label: 'Hook · BeforeToolCall (FailClosed)',
+            label: 'Hook · BeforeToolUse (FailClosed)',
             content: 'run("scripts/check-migration.sh") -> exit 0 (Allow) | LSP diagnostics -> 0 errors',
             isNew: true,
           },
@@ -126,26 +126,26 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
           { label: 'LSP 联动', value: '0 errors / 0 warnings', tone: 'success' },
           { label: '扩展隔离', value: '全程未破坏主前缀', tone: 'success' },
         ],
-        logLine: 'HookPhase::BeforeToolCall allowed; task completed',
+        logLine: 'HookPhase::BeforeToolUse allowed; task completed',
       },
     ],
   },
   problem: {
     summary:
-      '现代 Coding Agent 往往要接入团队规范（Skills）、合规检查脚本（Hooks）和几十上百个外部服务（MCP）。如果直接“全量平铺加载”，立刻会遇到三个瓶颈：',
+      '现代 Coding Agent 往往要接入团队规范（Skills）、几十上百个外部服务（MCP）和合规检查脚本（Hooks）。如果直接“全量平铺”或“中途插入”，立刻会撞上三个瓶颈：',
     painPoints: [
-      '把 50 个 MCP 工具的 JSON Schema 全放进 tools[]，首轮就要吃掉上万 Token，且模型在海量相似工具中更容易选错。',
-      '中途动态往 tools[] 插入新工具或往 System Prompt 塞新技能，会直接击穿 s05 辛辛苦苦保住的 Prompt Cache。',
-      '只靠“在提示词里叮嘱模型记得跑 lint/安全检查”并不可靠，工程红线必须由不依赖模型自觉性的确定性 Hooks 兜底。',
+      'Skills 正文过重且动态注入伤缓存：启动时把所有 SKILL.md 全文拼入 System Prompt 会迅速膨胀上下文；中途用到了再动态塞回头部又会直接击穿 s05 保住的 Prompt Cache。',
+      '海量 MCP 工具挤爆 tools[]：把 50 个外部工具的 JSON Schema 全放进 tools[] 首轮就要吃掉上万 Token 且容易在相似工具中选错，中途动态增删 tools[] 同样会击穿前缀缓存。',
+      '仅靠提示词约束并不可靠：在提示词里叮嘱模型“记得跑 lint、做安全检查或核对诊断”很容易被模型遗忘，工程红线必须由确定性机制兜底。',
     ],
   },
   solution: {
     summary:
-      '用“渐进披露 + BM25 懒加载 + 确定性 Hooks”把无限扩展能力收口到固定大小的静态前缀里：',
+      '用“Skills 渐进披露 + MCP BM25 懒加载 + 确定性 Hooks”把无限扩展能力收口到固定大小的静态前缀里：',
     keyIdeas: [
-      'Skills 两层渐进披露：SkillCatalog 扫描用户全局与工作区本地的 SKILL.md（最大深度 4），启动时只提取 YAML frontmatter 的 name/description 与路径注入摘要；完整正文由模型用 ReadTool 按需加载。',
-      'MCP Okapi BM25 懒加载：当外部 MCP 工具超过懒加载阈值（> 8 个）时，不修改主 ToolRegistry，而是建立内存 Bm25ToolIndex，通过固定接口按需检索再调用，主 tools[] 永远不变。',
-      '外部 Shell / HTTP Hooks + LSP：在 BeforeTurn / BeforeToolCall / AfterToolCall 等生命周期挂载外部脚本或 Webhook，按业务重要程度配置 FailOpen（告警放行）或 FailClosed（失败即拦截）。',
+      'Skills 两层渐进披露：SkillCatalog 扫描用户全局与工作区本地的 SKILL.md（最大深度 4），启动时只提取 YAML frontmatter 的 name/description 与路径写入静态摘要；完整正文由模型用 ReadTool 按需加载，既省 Token 又零前缀漂移。',
+      'MCP Okapi BM25 懒加载：当外部 MCP 工具超过懒加载阈值（> 8 个）时，不修改主 ToolRegistry，而是建立内存 Bm25ToolIndex，通过固定搜索接口按需检索再调用，主 tools[] 永远不变。',
+      '外部 Shell / HTTP Hooks（联动 LSP 诊断）：在 BeforeTurn / BeforeToolUse / AfterToolUse 等生命周期挂载外部脚本或 Webhook，按关键程度配置 FailOpen（告警放行）或 FailClosed（失败即拦截），并可配合 LSP 提供确定性检查反馈。',
     ],
   },
   walkthrough: [

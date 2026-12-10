@@ -12,16 +12,16 @@ export const LESSON_S10: LessonContent = {
     'Rolling back only the conversation without restoring disk files leaves the agent hallucinating about mutated code; conversely, committing temporary snapshots into the user\'s own .git pollutes the developer\'s commit history. By storing each turn\'s workspace snapshot in an isolated sidecar bare repository (shadow-git) and recording commit_sha on the JSONL session node, you get a synchronized "conversation + code" time machine without touching the user\'s .git.',
   keySymbols: ['ShadowGitConfig', 'ShadowCheckpoint', 'SnapshotOutcome', 'checkpoint_sha', 'DEFENSE_IN_DEPTH_EXCLUDES'],
   coreSkeleton: `// Sidecar repo lives at <data_dir>/projects/<workspace_hash>/shadow-git, never polluting user .git
-let outcome = shadow_git.snapshot_best_effort(&workspace_root).await;
+let outcome = shadow_git.checkpoint("turn_end", tracked_files).await;
 if let SnapshotOutcome::Created(cp) = outcome {
     // Bind the code snapshot commit_sha directly to the JSONL session tree's Message node
-    session.append(EntryKind::Message { msg, checkpoint_sha: Some(cp.commit_sha), .. })?;
+    session.append_message(msg, Some(cp.commit_sha))?;
 }
-// On /rewind: switch the JSONL branch while restoring workspace files from shadow-git`,
+// On /tree or /branch: switch the JSONL branch while restoring workspace files from shadow-git`,
   simulator: {
     title: 'Sidecar Shadow-Git Time Machine Theater',
     subtitle: 'Click Next to see how each turn automatically captures a code snapshot in the sidecar repo and rolls back both code and conversation when the agent breaks something',
-    stages: ['Turn 1 Snapshot', 'Turn 2 Breaks Code', 'Trigger /rewind Preview', 'Sync Code & Chat Rollback'],
+    stages: ['Turn 1 Snapshot', 'Turn 2 Breaks Code', 'Trigger /tree Preview', 'Sync Code & Chat Rollback'],
     steps: [
       {
         id: 'tm-1',
@@ -38,7 +38,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
           {
             role: 'system',
             label: 'ShadowGit · Checkpoint a1b2c3',
-            content: 'SnapshotOutcome::Created { commit_sha: "a1b2c3", tracked_files: 14 } -> written to e2.checkpoint_sha',
+            content: 'SnapshotOutcome::Created { commit_sha: "a1b2c3", tracked_files: vec![14 paths] } -> written to e2.checkpoint_sha',
             isNew: true,
           },
         ],
@@ -47,7 +47,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
           { label: 'Sidecar Snapshot', value: 'a1b2c3 (e2)', tone: 'accent' },
           { label: 'Secret Exclusions', value: '.env / *.key / id_rsa skipped', tone: 'success' },
         ],
-        logLine: 'ShadowGit::snapshot -> Created(a1b2c3) bound to entry e2',
+        logLine: 'ShadowGit::checkpoint -> Created(a1b2c3) bound to entry e2',
       },
       {
         id: 'tm-2',
@@ -71,7 +71,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
       },
       {
         id: 'tm-3',
-        title: '3. Open /rewind preview: list exact files to restore and remove',
+        title: '3. Open /tree Time Machine preview: list exact files to restore and remove',
         caption: 'The user selects e2 (a1b2c3) to roll back. Time Machine computes the diff between the current workspace and a1b2c3 first to avoid blind overwrites.',
         activeStageIndex: 2,
         messages: [
@@ -131,8 +131,8 @@ if let SnapshotOutcome::Created(cp) = outcome {
       'Use an isolated sidecar bare repository (`ShadowGit`) for workspace snapshots, and attach `checkpoint_sha` directly to s04\'s JSONL session nodes:',
     keyIdeas: [
       'Sidecar isolated repo: hash the workspace path with FNV-1a to place the sidecar Git directory at `<data_dir>/projects/<hash>/shadow-git`, passing `GIT_DIR` and `GIT_WORK_TREE` via env vars without ever touching the project\'s own `.git`.',
-      'Defense-in-depth exclude list: built-in `DEFENSE_IN_DEPTH_EXCLUDES` forcibly skips `.git/`, `target/`, `node_modules/`, `.env*`, `*.key`, `*.pem`, `id_rsa`, and other build artifacts or secrets.',
-      'Best-effort without blocking the main loop: snapshots enforce a 5-second timeout (`SnapshotOutcome::BestEffortFailed`) so even huge repos never stall the loop; once succeeded, `commit_sha` is written to the JSONL node for synchronized conversation + code `/rewind`.',
+      'Synchronized conversation + code rollback: once a snapshot succeeds, `commit_sha` is recorded on the JSONL session node so jumping via `/tree` or `/branch` triggers both `BranchSwitch` and `ShadowGit` workspace restoration in lockstep.',
+      'Defense-in-depth exclusions & best-effort timeout guard: built-in `DEFENSE_IN_DEPTH_EXCLUDES` forcibly skips `.git/`, `target/`, `node_modules/`, `.env*`, `*.key`, `*.pem`, and `id_rsa`, while a 5-second timeout (`SnapshotOutcome::BestEffortFailed`) ensures huge repos never stall the main loop.',
     ],
   },
   walkthrough: [
@@ -148,14 +148,14 @@ if let SnapshotOutcome::Created(cp) = outcome {
       heading: '2. Binding checkpoint_sha to JSONL Nodes, Naturally Merging with the s04 Session Tree',
       filePath: 'crates/orangeagent-cli/src/tui/time_machine.rs',
       explanation:
-        'Because s04 already designed non-destructive BranchSwitch, /rewind simply selects a target historical node and triggers both the JSONL branch switch and ShadowGit workspace restoration. Even better, the abandoned branch and its snapshots remain intact in case you change your mind.',
+        'Because s04 already designed non-destructive BranchSwitch, /tree or /branch simply selects a target historical node and triggers both the JSONL branch switch and ShadowGit workspace restoration. Even better, the abandoned branch and its snapshots remain intact in case you change your mind.',
       pitfall:
         'External bash commands (such as build scripts generating artifacts) can also mutate the workspace, so taking unified workspace snapshots at key turn boundaries is more complete than tracking only the edit tool.',
     },
   ],
   changesFromPrev: [
     'Implemented the sidecar ShadowGit snapshot engine and defense-in-depth exclude list in orangeagent-harness.',
-    'Wired the /rewind Time Machine panel in the TUI for atomic synchronized rollback of JSONL session branches and workspace code.',
+    'Wired the /tree and /branch Time Machine panel in the TUI for atomic synchronized rollback of JSONL session branches and workspace code.',
   ],
   tryIt: {
     description: 'Run ShadowGit snapshot, secret exclusion, and rollback restoration tests:',
@@ -188,7 +188,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
     howCodexWorks: [
       'OpenAI Codex (`codex-rs`) combines **in-memory per-turn diff tracking with Git ghost baselines**: in `codex-rs/core/src/turn_diff_tracker.rs`, `TurnDiffTracker` tracks each `TrackedPath`\'s content and `revision` in memory, setting `DIFF_TIMEOUT = 100ms` to prevent stalls on large diffs when aggregating turn file changes for the UI.',
       'For cross-turn rollback and workspace baseline comparison, Codex implements ghost snapshots/baselines in `codex-git-utils`, paired with Rollout history so users can undo the current or prior turns.',
-      'OrangeAgent embeds the sidecar `shadow-git` bare repo\'s `commit_sha` directly into s04\'s tree-structured JSONL `EntryKind::Message`, giving every `/branch` or `/rewind` a dual time anchor of "conversation tree + file tree."',
+      'OrangeAgent embeds the sidecar `shadow-git` bare repo\'s `commit_sha` directly into s04\'s tree-structured JSONL `EntryKind::Message`, giving every `/branch` or `/tree` jump a dual time anchor of "conversation tree + file tree."',
     ],
     codexSnippet: {
       filename: 'codex-rs/core/src/turn_diff_tracker.rs',
@@ -225,9 +225,9 @@ struct TrackedContent {
   },
   deepDive: {
     dataFlow: [
-      'At turn boundaries, ShadowGit::snapshot_best_effort excludes build artifacts and secrets and produces a sidecar commit_sha.',
+      'At turn boundaries, ShadowGit::checkpoint excludes build artifacts and secrets and produces a sidecar commit_sha.',
       'commit_sha is written to the JSONL session tree alongside the turn\'s Message.',
-      'When the user triggers /rewind, Time Machine previews added/modified/deleted files and, upon confirmation, restores the workspace and switches active_leaf_id in sync.',
+      'When the user selects a historical node via /tree or /branch, Time Machine previews added/modified/deleted files and, upon confirmation, restores the workspace and switches active_leaf_id in sync.',
     ],
     contracts: [
       {
@@ -240,7 +240,7 @@ struct TrackedContent {
         symbol: 'ShadowCheckpoint',
         kind: 'Struct',
         file: 'crates/orangeagent-harness/src/shadow_git.rs',
-        responsibility: 'Records commit_sha, tree_sha, and tracked file count',
+        responsibility: 'Records commit_sha, tree_sha, and tracked file paths (tracked_files)',
       },
       {
         symbol: 'SnapshotOutcome',

@@ -12,16 +12,16 @@ export const LESSON_S10: LessonContent = {
     '只回滚对话不回滚磁盘文件，Agent 会对着已被改乱的代码产生幻觉；反过来把临时快照提交进用户自己的 .git，又会弄脏开发者的提交历史。把每个 Turn 的工作区快照存进旁路独立裸仓库 shadow-git，并将 commit_sha 写进 JSONL 会话节点，就能在不碰用户 .git 的前提下实现“对话 + 代码”同步时光机。',
   keySymbols: ['ShadowGitConfig', 'ShadowCheckpoint', 'SnapshotOutcome', 'checkpoint_sha', 'DEFENSE_IN_DEPTH_EXCLUDES'],
   coreSkeleton: `// 旁路仓库存放在 <data_dir>/projects/<workspace_hash>/shadow-git，绝不污染用户 .git
-let outcome = shadow_git.snapshot_best_effort(&workspace_root).await;
+let outcome = shadow_git.checkpoint("turn_end", tracked_files).await;
 if let SnapshotOutcome::Created(cp) = outcome {
     // 把代码快照 commit_sha 直接绑定到 JSONL 会话树的 Message 节点上
-    session.append(EntryKind::Message { msg, checkpoint_sha: Some(cp.commit_sha), .. })?;
+    session.append_message(msg, Some(cp.commit_sha))?;
 }
-// 执行 /rewind 时：一边切回 JSONL 分支，一边从 shadow-git 精确还原工作区文件`,
+// 执行 /tree 或 /branch 时：一边切回 JSONL 分支，一边从 shadow-git 精确还原工作区文件`,
   simulator: {
     title: '旁路 Shadow-Git 时光机剧场',
     subtitle: '点击 Next，观察每轮对话如何自动在旁路仓库拍下代码快照，并在 Agent 改坏代码时一键同步回滚',
-    stages: ['Turn 1 拍快照', 'Turn 2 改坏代码', '触发 /rewind 预览', '代码与对话同步回滚'],
+    stages: ['Turn 1 拍快照', 'Turn 2 改坏代码', '触发 /tree 预览', '代码与对话同步回滚'],
     steps: [
       {
         id: 'tm-1',
@@ -38,7 +38,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
           {
             role: 'system',
             label: 'ShadowGit · Checkpoint a1b2c3',
-            content: 'SnapshotOutcome::Created { commit_sha: "a1b2c3", tracked_files: 14 } -> 写入 e2.checkpoint_sha',
+            content: 'SnapshotOutcome::Created { commit_sha: "a1b2c3", tracked_files: vec![14 paths] } -> 写入 e2.checkpoint_sha',
             isNew: true,
           },
         ],
@@ -47,7 +47,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
           { label: '旁路快照', value: 'a1b2c3 (e2)', tone: 'accent' },
           { label: '密钥排除', value: '.env / *.key / id_rsa 已跳过', tone: 'success' },
         ],
-        logLine: 'ShadowGit::snapshot -> Created(a1b2c3) bound to entry e2',
+        logLine: 'ShadowGit::checkpoint -> Created(a1b2c3) bound to entry e2',
       },
       {
         id: 'tm-2',
@@ -71,7 +71,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
       },
       {
         id: 'tm-3',
-        title: '3. 打开 /rewind 预览：精确列出要恢复与删除的文件清单',
+        title: '3. 打开 /tree 时光机预览：精确列出要恢复与删除的文件清单',
         caption: '用户选中 e2（a1b2c3）准备回滚。Time Machine 先计算当前工作区与 a1b2c3 的差异，避免盲目覆盖。',
         activeStageIndex: 2,
         messages: [
@@ -131,8 +131,8 @@ if let SnapshotOutcome::Created(cp) = outcome {
       '用旁路独立裸仓库 `ShadowGit` 拍工作区快照，并把 `checkpoint_sha` 直接挂到 s04 的 JSONL 会话节点上：',
     keyIdeas: [
       '旁路隔离仓库：通过 FNV-1a 工作区路径哈希把旁路 Git 目录放在 `<data_dir>/projects/<hash>/shadow-git`，执行时通过环境变量注入 GIT_DIR 与 GIT_WORK_TREE，绝不触碰项目自身的 .git。',
-      '纵深防御排除清单：内置 DEFENSE_IN_DEPTH_EXCLUDES，强制跳过 .git/、target/、node_modules/、.env*、*.key、*.pem、id_rsa 等构建产物与私钥。',
-      'Best-Effort 不阻塞主循环：快照加了 5 秒超时（SnapshotOutcome::BestEffortFailed），即使在超大仓库超时也绝不卡死主循环；一旦成功就把 commit_sha 写进 JSONL 节点，实现对话 + 代码同步 /rewind。',
+      '对话与代码同步回滚：快照成功后将 commit_sha 写入 JSONL 会话节点，通过 /tree 或 /branch 切换历史节点时联动触发 BranchSwitch 与 ShadowGit 工作区还原，确保模型记忆与磁盘现场严格同步。',
+      '纵深防御排除与 Best-Effort 超时兜底：内置 DEFENSE_IN_DEPTH_EXCLUDES 强制跳过 .git/、target/、node_modules/、.env*、*.key、*.pem、id_rsa 等产物与私钥，同时施加 5 秒超时（SnapshotOutcome::BestEffortFailed）防止超大仓库卡死主循环。',
     ],
   },
   walkthrough: [
@@ -148,14 +148,14 @@ if let SnapshotOutcome::Created(cp) = outcome {
       heading: '2. JSONL 节点绑定 checkpoint_sha，与 s04 会话树天然合流',
       filePath: 'crates/orangeagent-cli/src/tui/time_machine.rs',
       explanation:
-        '因为 s04 已经设计了非破坏性的 BranchSwitch，/rewind 只需选定目标历史节点，同时触发 JSONL 分支切换与 ShadowGit 工作区还原。更棒的是，被回滚弃用的那条分支及其快照依然完整保留，想反悔随时能再切回去。',
+        '因为 s04 已经设计了非破坏性的 BranchSwitch，/tree 或 /branch 只需选定目标历史节点，同时触发 JSONL 分支切换与 ShadowGit 工作区还原。更棒的是，被回滚弃用的那条分支及其快照依然完整保留，想反悔随时能再切回去。',
       pitfall:
         '执行外部 bash 命令（如构建脚本生成产物）可能也会修改工作区，因此在每轮关键节点统一对工作区拍快照，比只追踪 edit 工具更完整。',
     },
   ],
   changesFromPrev: [
     '在 orangeagent-harness 中落地旁路 ShadowGit 快照引擎与纵深防御排除清单。',
-    '在 TUI 中打通 /rewind 时光机面板，实现 JSONL 会话分支与工作区代码的原子同步回滚。',
+    '在 TUI 中打通 /tree 与 /branch 时光机面板，实现 JSONL 会话分支与工作区代码的原子同步回滚。',
   ],
   tryIt: {
     description: '运行 ShadowGit 快照、密钥排除与回滚恢复测试：',
@@ -188,7 +188,7 @@ if let SnapshotOutcome::Created(cp) = outcome {
     howCodexWorks: [
       'OpenAI Codex（`codex-rs`）采用的是**内存逐轮 Diff 追踪 + Git 幽灵基线**的组合方案：在 `codex-rs/core/src/turn_diff_tracker.rs` 中，`TurnDiffTracker` 在内存中记录每个 `TrackedPath` 的内容与版本号（`revision`），并在计算大型差异时设置 `DIFF_TIMEOUT = 100ms` 防止卡顿，用于向前端实时聚合本轮文件改动。',
       '对于跨轮回滚与工作区基线对比，Codex 在 `codex-git-utils` 中实现了幽灵提交（ghost snapshot / baseline）机制，结合 Rollout 历史支持用户撤销本轮或前序改动。',
-      'OrangeAgent 则直接把旁路 `shadow-git` 裸仓库的 `commit_sha` 嵌入 s04 的树状 JSONL `EntryKind::Message` 中，让每一次 `/branch` 或 `/rewind` 都天然具备“对话树 + 文件树”的双重时间锚点。',
+      'OrangeAgent 则直接把旁路 `shadow-git` 裸仓库的 `commit_sha` 嵌入 s04 的树状 JSONL `EntryKind::Message` 中，让每一次 `/branch` 或 `/tree` 跳转都天然具备“对话树 + 文件树”的双重时间锚点。',
     ],
     codexSnippet: {
       filename: 'codex-rs/core/src/turn_diff_tracker.rs',
@@ -225,9 +225,9 @@ struct TrackedContent {
   },
   deepDive: {
     dataFlow: [
-      'Turn 边界调用 ShadowGit::snapshot_best_effort，排除构建产物与密钥后生成旁路 commit_sha。',
+      'Turn 边界调用 ShadowGit::checkpoint，排除构建产物与密钥后生成旁路 commit_sha。',
       'commit_sha 随本轮 Message 一同写入 JSONL 会话树。',
-      '用户触发 /rewind 时，Time Machine 预览文件增删改清单，确认后同步恢复工作区并切换 active_leaf_id。',
+      '用户通过 /tree 或 /branch 选择历史节点时，Time Machine 预览文件增删改清单，确认后同步恢复工作区并切换 active_leaf_id。',
     ],
     contracts: [
       {
@@ -240,7 +240,7 @@ struct TrackedContent {
         symbol: 'ShadowCheckpoint',
         kind: 'Struct',
         file: 'crates/orangeagent-harness/src/shadow_git.rs',
-        responsibility: '记录 commit_sha、tree_sha 与受追踪文件数量',
+        responsibility: '记录 commit_sha、tree_sha 与受追踪文件路径列表（tracked_files）',
       },
       {
         symbol: 'SnapshotOutcome',

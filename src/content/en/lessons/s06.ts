@@ -13,11 +13,14 @@ export const LESSON_S06: LessonContent = {
   keySymbols: ['SqliteSessionIndex', 'MemorySearchTool', 'MemorySearchHit', 'should_trigger_hybrid_rewrite'],
   coreSkeleton: `// SQLite FTS5 serves only as a derived index, exposed as an on-demand Tool (zero Prompt Cache breakage)
 async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
-    let mut hits = self.index.search_bm25(&args.query, limit)?;
+    let mut hits = self.index.search_memory(&args.query, limit)?;
     // Trigger lightweight LLM synonym rewrite and secondary search only when hits < 3 or for preference queries
     if should_trigger_hybrid_rewrite(&args.query, hits.len()) {
-        let expanded = self.rewrite_or_terms(&args.query, ctx).await?;
-        hits.extend(self.index.search_bm25(&expanded, limit)?);
+        let expanded = rewrite_query_with_llm(&args.query, ctx).await?;
+        let rw_hits = self.index.search_memory(&expanded, limit)?;
+        if !rw_hits.is_empty() {
+            hits = rw_hits;
+        }
     }
     ToolOutput::ok(format_hits(hits))
 }`,
@@ -86,11 +89,11 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
           },
         ],
         metrics: [
-          { label: 'Merged Deduped Hits', value: '4 hits', tone: 'success' },
+          { label: 'Rewritten Pass Hits', value: '4 hits', tone: 'success' },
           { label: 'Exact Identifier Contrast', value: 'Searching JsonlSessionStore -> 0 LLM direct hit', tone: 'default' },
           { label: 'Index Rebuildability', value: 'Full rebuild from JSONL in seconds', tone: 'accent' },
         ],
-        logLine: 'FTS5 expanded query returned 4 deduplicated hits',
+        logLine: 'FTS5 expanded query returned 4 hits',
       },
       {
         id: 'mem-4',
@@ -143,7 +146,7 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
       heading: '1. SqliteSessionIndex: WAL mode and FTS5 derived tables',
       filePath: 'crates/orangeagent-spine/src/session/sqlite.rs',
       explanation:
-        'SQLite stores only session metadata and an FTS5 inverted index of message bodies. Each session append syncs incrementally, and startup checks file mtime/size to catch offline edits; even deleting the entire .db file recovers cleanly by rescanning JSONL.',
+        'SQLite stores only session metadata and an FTS5 inverted index of message bodies. Sessions sync incrementally via index_session, and even deleting the entire .db file recovers in seconds via rebuild_from_jsonl_dir.',
       pitfall:
         'FTS5 query syntax is sensitive to hyphens (-) and colons (:); user input must be tokenized and quote-escaped before building queries, or SQLite will throw a syntax error.',
     },
@@ -153,7 +156,7 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
       explanation:
         'When searching for exact paths or symbols like `crates/orangeagent-core/src/tool.rs` or `AgentLoop::run_turn`, BM25 typically hits accurately in 1-2 results; blindly calling an LLM to expand synonyms only adds noise. The function therefore detects exact identifiers and bypasses rewriting.',
       pitfall:
-        'The rewrite prompt instructs the model to output only `OR`-joined keywords, and merging deduplicates by `(session_id, entry_id)` while preserving high-scoring literal matches first.',
+        'The rewrite prompt instructs the model to output only `OR`-joined keywords normalized by normalize_rewritten_or_query before querying FTS5; non-empty rewritten hits replace the sparse initial pass, otherwise the original hits are preserved.',
     },
   ],
   changesFromPrev: [
@@ -233,7 +236,7 @@ fn body(&self) -> ContentItem {
     dataFlow: [
       'After JsonlSessionStore appends a message, SqliteSessionIndex updates its FTS5 inverted table in sync.',
       'When the model invokes memory_search(query), literal BM25 search runs first.',
-      'If not an exact identifier and hits < 3 (or preference intent is detected), a lightweight synonym OR rewrite runs and merges results.',
+      'If not an exact identifier and hits < 3 (or preference intent is detected), a lightweight synonym OR rewrite runs a secondary search (replacing the sparse initial hits if non-empty).',
     ],
     contracts: [
       {

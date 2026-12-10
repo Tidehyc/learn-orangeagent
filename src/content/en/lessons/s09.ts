@@ -29,7 +29,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
       {
         id: 'app-1',
         title: '1. Low-risk read-only command (git status) passes silently',
-        caption: 'CommandGuard performs deterministic lexical/rule evaluation, classifies git status as Safe, and returns Allowed immediately without bothering the user.',
+        caption: 'CommandGuard performs deterministic lexical/rule evaluation, classifies git status as Allow, and returns Allowed immediately without bothering the user.',
         activeStageIndex: 0,
         messages: [
           {
@@ -46,11 +46,11 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: 'CommandGuard', value: 'Safe (silent pass-through)', tone: 'success' },
+          { label: 'CommandGuard', value: 'Allow (silent pass-through)', tone: 'success' },
           { label: 'Prompts Shown', value: '0', tone: 'success' },
           { label: 'ApprovalOutcome', value: 'Allowed', tone: 'default' },
         ],
-        logLine: 'CommandGuard("git status --short") -> Safe -> Allowed',
+        logLine: 'CommandGuard("git status --short") -> Allow -> Allowed',
       },
       {
         id: 'app-2',
@@ -72,11 +72,11 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: 'Risk Level', value: 'HighRisk (NeedsApproval)', tone: 'warning' },
+          { label: 'Guard Decision', value: 'RequireApproval', tone: 'warning' },
           { label: 'Task State', value: 'Suspended on oneshot rx', tone: 'accent' },
           { label: 'Cancel Safety', value: 'CancellationToken aware', tone: 'default' },
         ],
-        logLine: 'ApprovalBroker::request(id=1, rule_key="bash:rm_rf") -> awaiting oneshot',
+        logLine: 'ApprovalBroker::check_and_request(id=1, rule_key="bash:rm_rf") -> awaiting oneshot',
       },
       {
         id: 'app-3',
@@ -98,7 +98,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: 'ApprovalOutcome', value: 'AllowedBySessionRule', tone: 'success' },
+          { label: 'ApprovalOutcome', value: 'Allowed (subsequent hits return AllowedBySessionRule)', tone: 'success' },
           { label: 'Allowlist Scope', value: 'Current session_id only', tone: 'accent' },
           { label: 'Approval Fatigue', value: 'No repeat prompts for same rule', tone: 'success' },
         ],
@@ -151,7 +151,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
     summary:
       'Decouple "risk evaluation" from the "async approval channel" into an ApprovalBroker reusable across TUI, Gateway, and headless CI:',
     keyIdeas: [
-      'Deterministic CommandGuard classification: classifies commands by semantics and argument structure (Safe / NeedsApproval / Forbidden), letting safe operations pass directly without creating approval fatigue.',
+      'Deterministic CommandGuard classification: classifies commands by semantics and argument structure into Allow or RequireApproval, letting safe operations pass directly without creating approval fatigue.',
       'mpsc + oneshot async decoupling: ApprovalBroker pushes ApprovalRequest over an unbounded mpsc channel to any frontend (TUI, IDE, or remote Web), while the tool task simply awaits a oneshot::Receiver.',
       'Tri-state decision & headless fallback: supports ApproveOnce, ApproveForSession (cached by rule_key for the current session), and Deny { reason } (fed back as a ToolResult so the model continues); defaults to auto_deny when no frontend is connected.',
     ],
@@ -278,7 +278,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
         question: 'Why return Deny as a ToolResult instead of terminating the entire AgentLoop?',
         choice: 'Feed the denial reason back to the model as normal tool feedback',
         rationale: 'Users usually only object to one specific dangerous approach (like force-pushing or dropping a database); once told why, the model can immediately switch to a safe alternative.',
-        tradeOff: 'If the model stubbornly retries the same denied command, outer max_turns or user cancellation must intervene.',
+        tradeOff: 'If the model stubbornly retries the same denied command, outer max_iterations or user cancellation must intervene.',
       },
     ],
   },

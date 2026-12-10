@@ -15,9 +15,9 @@ export const LESSON_S11: LessonContent = {
 pub enum SubagentIsolation { None, Worktree }    // Write enables isolated git worktree by default
 
 // Subagent starts with fresh messages = [], never inheriting main chat noise, returning only a summary + diff_stat
-let lease = worktree_manager.acquire(task_id).await?;
+let lease = worktree_manager.create(Some(task_id)).await?;
 let report = subagent_loop.run(fresh_messages, lease.path()).await?;
-worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::RemoveIfClean).await?;`,
+worktree_manager.inspect_and_finalize(&lease).await?;`,
   simulator: {
     title: 'Dual-Mode Subagent & Worktree Isolation Theater',
     subtitle: 'Click Next to watch the main agent dispatch a ReadOnly exploration subagent to cut cost and noise, and run two Write subagents in parallel across isolated worktrees',
@@ -131,7 +131,7 @@ worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::Remov
   },
   problem: {
     summary:
-      'As codebases grow, a single main agent quickly hits two bottlenecks: context explosion and parallel write conflicts:',
+      'As codebases grow, a single main agent quickly hits three bottlenecks: context explosion, model cost, and parallel write conflicts:',
     painPoints: [
       'Having the main agent run 10 rounds of grep/read leaves large chunks of irrelevant file snippets in the main context, crowding out attention for coding and reasoning.',
       'Using the most expensive flagship model just to "find files" is slow and wasteful when exploration can be handled by a lightweight model.',
@@ -140,10 +140,10 @@ worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::Remov
   },
   solution: {
     summary:
-      'Package subagents as a standardized tool (`SubagentTool`) with dual-mode permissions and dual isolation, with `WorktreeManager` managing physical directory lifecycles:',
+      'Package subagents as a standardized tool (`SubagentTool`) with fresh empty context, dual-mode routing, and physical isolation managed by `WorktreeManager`:',
     keyIdeas: [
-      'Dual-mode routing (`SubagentMode`): `ReadOnly` mounts only `read`/`grep`/`glob` and routes preferentially to `ModelRole::ExploreSubagent` (cheaper and faster); `Write` mounts full core tools and uses `ModelRole::Main`.',
       'Fresh empty context: every subagent starts from an empty `messages[]`, runs up to 10–25 turns, and returns only a condensed conclusion to the parent agent, completely isolating exploration noise.',
+      'Dual-mode routing (`SubagentMode`): `ReadOnly` mounts only `read`/`grep`/`glob` and routes preferentially to `ModelRole::ExploreSubagent` (cheaper and faster); `Write` mounts full core tools and uses `ModelRole::Main`.',
       'Physical worktree isolation: `Write` mode allocates a temporary git worktree by default (stored in `<temp>/orangeagent-worktrees/<hash>` so main-workspace glob/ShadowGit never scans it), automatically cleaning up or preserving dirty diffs per `RemoveIfClean`.',
     ],
   },

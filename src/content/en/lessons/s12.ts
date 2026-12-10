@@ -13,10 +13,10 @@ export const LESSON_S12: LessonContent = {
   keySymbols: ['SkillMetadata', 'SkillCatalog', 'Bm25ToolIndex', 'McpToolEntry', 'HookPhase'],
   coreSkeleton: `// 1. Skills: inject only YAML frontmatter summaries at startup; model loads body via read(SKILL.md) on demand
 // 2. MCP: when external tools > 8, index them with Okapi BM25; main tools[] exposes only stable tool_search + tool_call
-let hits = bm25_index.search("postgres query", 5);
+let hits = bm25_index.search("postgres query", None, 5);
 
 // 3. Hooks: trigger external Shell/HTTP at lifecycle checkpoints (FailOpen vs FailClosed)
-if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &payload).await {
+if let HookDecision::Deny(reason) = hooks.dispatch(&event).await {
     return ToolOutput::error(reason);
 }`,
   simulator: {
@@ -27,13 +27,13 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
       {
         id: 'ext-1',
         title: '1. Startup: 50 MCP tools indexed in BM25; 20 Skills inject only one-line summaries',
-        caption: 'The main tools[] array holds only the 6+2 core tools plus tool_search—no matter how many MCP servers are attached, tools[] stays constant in byte size.',
+        caption: 'The main tools[] array holds only the 6+2 core tools plus tool_search and tool_call—no matter how many MCP servers are attached, tools[] stays constant in byte size.',
         activeStageIndex: 0,
         messages: [
           {
             role: 'system',
             label: 'Static Prefix · Constant Size',
-            content: '<available_skills> 20 one-line summaries (1.1 KB) | tools[]: 6+2 + tool_search (0 external MCP bloat)',
+            content: '<available_skills> 20 one-line summaries (1.1 KB) | tools[]: 6+2 + tool_search + tool_call (0 external MCP bloat)',
             isNew: true,
           },
           {
@@ -104,13 +104,13 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
       },
       {
         id: 'ext-4',
-        title: '4. BeforeToolCall Hook deterministically validates the migration script',
-        caption: 'Before writing the migration file, an external Shell Hook (FailClosed) checks for forbidden table-locking SQL, followed by PostToolUse LSP diagnostics.',
+        title: '4. BeforeToolUse Hook deterministically validates the migration script',
+        caption: 'Before writing the migration file, an external Shell Hook (FailClosed) checks for forbidden table-locking SQL, followed by AfterToolUse LSP diagnostics.',
         activeStageIndex: 3,
         messages: [
           {
             role: 'system',
-            label: 'Hook · BeforeToolCall (FailClosed)',
+            label: 'Hook · BeforeToolUse (FailClosed)',
             content: 'run("scripts/check-migration.sh") -> exit 0 (Allow) | LSP diagnostics -> 0 errors',
             isNew: true,
           },
@@ -126,26 +126,26 @@ if let HookOutcome::Block { reason } = hooks.run(HookPhase::BeforeToolCall, &pay
           { label: 'LSP Feedback', value: '0 errors / 0 warnings', tone: 'success' },
           { label: 'Extension Isolation', value: 'Main prefix never broken', tone: 'success' },
         ],
-        logLine: 'HookPhase::BeforeToolCall allowed; task completed',
+        logLine: 'HookPhase::BeforeToolUse allowed; task completed',
       },
     ],
   },
   problem: {
     summary:
-      'Modern coding agents often integrate team conventions (Skills), compliance scripts (Hooks), and dozens of external services (MCP). Naive "eager flat loading" immediately hits three bottlenecks:',
+      'Modern coding agents often integrate team conventions (Skills), dozens of external services (MCP), and compliance scripts (Hooks). Naive "eager flat loading" or "mid-session insertion" immediately hits three bottlenecks:',
     painPoints: [
-      'Dumping JSON schemas for 50 MCP tools into tools[] consumes tens of thousands of tokens on turn 1 and increases tool-selection errors among similar tools.',
-      'Dynamically inserting new tools into tools[] or new skills into the System Prompt mid-session shatters the Prompt Cache carefully preserved in s05.',
-      'Relying solely on prompt instructions to remind the model to run lint or security checks is unreliable; engineering guardrails require deterministic Hooks independent of model compliance.',
+      'Heavy Skill bodies bloat context & break cache if injected dynamically: concatenating every SKILL.md into the startup System Prompt wastes context, while dynamically inserting skills mid-session shatters the Prompt Cache preserved in s05.',
+      'Dumping 50 MCP tools into tools[] wastes tokens & causes selection errors: loading dozens of JSON schemas upfront burns tens of thousands of tokens on turn 1 and confuses the model, while adding/removing tools[] mid-session also busts the prefix cache.',
+      'Prompt-only reminders are unreliable: relying on prompt instructions to remind the model to run lint, security checks, or verify diagnostics fails easily; engineering guardrails require deterministic mechanisms.',
     ],
   },
   solution: {
     summary:
-      'Combine "progressive disclosure + BM25 lazy loading + deterministic Hooks" to channel unlimited extensibility through a fixed-size static prefix:',
+      'Combine "progressive Skills + BM25 MCP lazy loading + deterministic Hooks" to channel unlimited extensibility through a fixed-size static prefix:',
     keyIdeas: [
-      'Two-tier progressive Skills: `SkillCatalog` scans user-global and workspace-local `SKILL.md` files (max depth 4), injecting only YAML frontmatter `name`/`description` and path at startup; the full body is loaded on demand via `ReadTool`.',
-      'MCP Okapi BM25 lazy loading: when external MCP tools exceed the threshold (`> 8`), `ToolRegistry` stays frozen while an in-memory `Bm25ToolIndex` serves search-then-call through a fixed interface.',
-      'External Shell / HTTP Hooks + LSP: attach scripts or webhooks to `BeforeTurn` / `BeforeToolCall` / `AfterToolCall`, configured as `FailOpen` (warn and proceed) or `FailClosed` (block on failure) based on criticality.',
+      'Two-tier progressive Skills: `SkillCatalog` scans user-global and workspace-local `SKILL.md` files (max depth 4), writing only sorted YAML frontmatter `name`/`description` and path into the static summary at startup; the full body is loaded on demand via `ReadTool`, saving tokens with zero prefix drift.',
+      'MCP Okapi BM25 lazy loading: when external MCP tools exceed the threshold (`> 8`), `ToolRegistry` stays frozen while an in-memory `Bm25ToolIndex` serves search-then-call through a fixed interface, keeping `tools[]` byte-identical across turns.',
+      'External Shell / HTTP Hooks (paired with LSP diagnostics): attach scripts or webhooks to `BeforeTurn` / `BeforeToolUse` / `AfterToolUse`, configured as `FailOpen` (warn and proceed) or `FailClosed` (block on failure) based on criticality, alongside deterministic LSP diagnostic feedback.',
     ],
   },
   walkthrough: [

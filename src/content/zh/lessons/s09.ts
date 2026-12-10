@@ -29,7 +29,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
       {
         id: 'app-1',
         title: '1. 低危只读命令（git status）静默放行',
-        caption: 'CommandGuard 对命令做确定性词法/规则评估，判定 git status 为 Safe，直接返回 Allowed，不打扰用户。',
+        caption: 'CommandGuard 对命令做确定性词法/规则评估，判定 git status 为 Allow，直接返回 Allowed，不打扰用户。',
         activeStageIndex: 0,
         messages: [
           {
@@ -46,11 +46,11 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: 'CommandGuard', value: 'Safe（静默放行）', tone: 'success' },
+          { label: 'CommandGuard', value: 'Allow（静默放行）', tone: 'success' },
           { label: '弹窗次数', value: '0', tone: 'success' },
           { label: 'ApprovalOutcome', value: 'Allowed', tone: 'default' },
         ],
-        logLine: 'CommandGuard("git status --short") -> Safe -> Allowed',
+        logLine: 'CommandGuard("git status --short") -> Allow -> Allowed',
       },
       {
         id: 'app-2',
@@ -72,11 +72,11 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: '风险等级', value: 'HighRisk (NeedsApproval)', tone: 'warning' },
+          { label: '风险判定', value: 'RequireApproval', tone: 'warning' },
           { label: '协程状态', value: '挂起等待 oneshot rx', tone: 'accent' },
           { label: '取消安全', value: '支持 CancellationToken', tone: 'default' },
         ],
-        logLine: 'ApprovalBroker::request(id=1, rule_key="bash:rm_rf") -> awaiting oneshot',
+        logLine: 'ApprovalBroker::check_and_request(id=1, rule_key="bash:rm_rf") -> awaiting oneshot',
       },
       {
         id: 'app-3',
@@ -98,7 +98,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
           },
         ],
         metrics: [
-          { label: 'ApprovalOutcome', value: 'AllowedBySessionRule', tone: 'success' },
+          { label: 'ApprovalOutcome', value: 'Allowed（后续命中返回 AllowedBySessionRule）', tone: 'success' },
           { label: '白名单作用域', value: '仅限当前 session_id', tone: 'accent' },
           { label: '审批疲劳', value: '同类操作不再重复弹窗', tone: 'success' },
         ],
@@ -151,7 +151,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
     summary:
       '把“风险判定”和“异步审批通道”彻底解耦，做成可跨 TUI / Gateway / 无头 CI 复用的 ApprovalBroker：',
     keyIdeas: [
-      '确定性 CommandGuard 分级：按命令语义与参数结构分级（Safe / NeedsApproval / Forbidden），安全操作直接放行，绝不制造审批疲劳。',
+      '确定性 CommandGuard 分级：按命令语义与参数结构返回 Allow 或 RequireApproval，安全操作直接放行，绝不制造审批疲劳。',
       'mpsc + oneshot 异步解耦：ApprovalBroker 通过 unbounded mpsc 把 ApprovalRequest 推给任意前端（TUI、IDE 或远程 Web），工具协程只在 oneshot::Receiver 上挂起等待。',
       '三态裁决与无头兜底：支持 ApproveOnce、ApproveForSession（按 rule_key 缓存到当前会话）与 Deny { reason }（将拒绝理由作为 ToolResult 喂回模型继续对话）；无前端连接时默认 auto_deny。',
     ],
@@ -278,7 +278,7 @@ let decision = tokio::select! { _ = cancel.cancelled() => return Cancelled, d = 
         question: '为什么 Deny 不直接终止整个 AgentLoop，而是转成 ToolResult 返回？',
         choice: '把拒绝原因作为正常工具反馈喂回模型',
         rationale: '用户往往只是不同意某一种危险实现（比如强推或删库），把理由告诉模型后它通常能立刻改用安全替代方案。',
-        tradeOff: '模型若固执地反复重试同一个被拒命令，需要依赖外层 max_turns 或用户主动取消。',
+        tradeOff: '模型若固执地反复重试同一个被拒命令，需要依赖外层 max_iterations 或用户主动取消。',
       },
     ],
   },

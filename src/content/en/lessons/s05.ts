@@ -16,7 +16,7 @@ export const LESSON_S05: LessonContent = {
 let plan = CachePlan::for_anthropic(has_tools, has_system, &cacheable_indices, CacheTtl::Ephemeral5m);
 
 // Verify the FNV-1a fingerprint of (system, tools) before each turn; warn immediately on drift
-match prefix_guard.check(system_prompt.as_deref(), &tools) {
+match prefix_guard.verify(system_prompt.as_deref(), &tools) {
     PrefixCheck::Pinned(_) | PrefixCheck::Stable(_) => send_with_cache(plan),
     PrefixCheck::Drifted { .. } => warn!("static prefix drifted -> cache busted!"),
 }`,
@@ -132,18 +132,18 @@ match prefix_guard.check(system_prompt.as_deref(), &tools) {
     summary:
       'Coding Agents routinely run 20 to 50 consecutive turns, resending thousands of lines of system instructions, tool schemas, and conversation history on every turn. Without an engineered caching strategy, both bills and time-to-first-token spiral out of control:',
     painPoints: [
-      'Mixing a per-second timestamp, random UUID, or unsorted tool list into the System Prompt changes the prefix hash on every turn, dropping Prompt Cache hit rates straight to zero.',
-      'Adding tools dynamically to tools[] mid-session or stuffing newly discovered docs back into the System Prompt busts all downstream history cache from the point of change.',
-      'Without observable prefix verification, silent cache invalidation goes unnoticed until the billing spike shows up days later.',
+      'Unstable static prefix: mixing live timestamps, random UUIDs, or unsorted tools into the System Prompt—or dynamically inserting new tools/docs into the head mid-session—breaks the Prompt Cache on every turn from the point of change.',
+      'Growing multi-turn history under breakpoint limits: conversation history expands every turn and must be cached incrementally, yet Anthropic strictly caps requests at 4 cache_control breakpoints.',
+      'Silent cache invalidation lacks observability: even a single-byte mutation by another module goes unnoticed until a billing spike shows up days later.',
     ],
   },
   solution: {
     summary:
-      'Build a three-part system across orangeagent-ai and orangeagent-context: "frozen static prefix + dynamic tail notes + 4-breakpoint rolling plan":',
+      'Build a three-part system across orangeagent-ai and orangeagent-context: "frozen static prefix + 4-breakpoint rolling plan + drift fingerprint guard":',
     keyIdeas: [
-      'StaticPrefixSpec freezes the head: system instructions, AGENTS.md, and alphabetically sorted Skill summaries are assembled once at session start; full Skill bodies are never pre-injected and are read on demand by the model.',
-      'CachePlan 4-breakpoint rolling layout: strictly fits Anthropic\'s limit of at most 4 cache_control breakpoints—ToolsEnd, SystemEnd, penultimate HistoryPenultimate, and latest HistoryLatest.',
-      'PrefixFingerprint real-time guard: computes a 64-bit FNV-1a fingerprint over (system, tools) before each request, surfacing any Drifted state immediately.',
+      'StaticPrefixSpec freezes the head & externalizes tail notes: system instructions, AGENTS.md, and alphabetically sorted Skill summaries are frozen once at session start (full Skill bodies are read on demand, and dynamic workspace state is appended as tail notes on user messages rather than mutating the prefix).',
+      'CachePlan 4-breakpoint rolling layout: strictly fits Anthropic\'s 4-breakpoint cap—placing breakpoints at ToolsEnd, SystemEnd, penultimate HistoryPenultimate, and latest HistoryLatest so history caching rolls forward naturally.',
+      'PrefixFingerprint real-time guard: computes a 64-bit FNV-1a fingerprint over (system, tools) before each request, surfacing any Drifted state and its root cause immediately.',
     ],
   },
   walkthrough: [

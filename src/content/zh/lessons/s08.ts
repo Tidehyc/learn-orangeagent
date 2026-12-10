@@ -14,7 +14,7 @@ export const LESSON_S08: LessonContent = {
   coreSkeleton: `// 主进程全程 #![forbid(unsafe_code)]，把 TrampolineSpec 序列化传给单线程跳板进程：
 // 1. setrlimit (RLIMIT_FSIZE=64MiB, RLIMIT_CORE=0)
 // 2. Landlock 锁死只读/可写目录白名单
-// 3. Seccomp BPF 拦截非本地回环 socket 网络外联
+// 3. Seccomp BPF 拦截全部 AF_INET/AF_INET6 等网络 socket 创建
 // 4. execvp 替换为目标命令；或 SelfProbe 主动越权自检确认内核拦截生效
 pub enum TrampolineMode {
     Exec { program: String, args: Vec<String>, workdir: PathBuf },
@@ -34,7 +34,7 @@ pub enum TrampolineMode {
           {
             role: 'system',
             label: 'Sandbox Policy',
-            content: 'rw_roots = ["/workspace", "/tmp/orange"] | ro_roots = ["/usr", "/lib"] | network = Blocked',
+            content: 'read_write_paths = ["/workspace", "/tmp/orange"] | read_only_paths = ["/usr", "/lib"] | network = Offline',
             isNew: true,
           },
         ],
@@ -43,18 +43,18 @@ pub enum TrampolineMode {
           { label: 'macOS 内核', value: 'sandbox-exec (Seatbelt)', tone: 'default' },
           { label: '主仓 unsafe', value: '0（forbid(unsafe_code)）', tone: 'success' },
         ],
-        logLine: 'ResolvedFilesystemPlan computed -> 2 rw_roots, network=Blocked',
+        logLine: 'ResolvedFilesystemPlan computed -> 2 read_write_paths, network=Offline',
       },
       {
         id: 'sbx-2',
         title: '2. 运行 TrampolineMode::SelfProbe 确认 Fail-Closed',
-        caption: '跳板启动真实任务前，先在沙箱内部尝试向工作区外写入并尝试连接外部 IP：只有两项全部被内核拒绝才算沙箱可用。',
+        caption: '跳板启动真实任务前，先在沙箱内部尝试向工作区外写入并尝试绑定本地 TCP socket（127.0.0.1:0）：只有两项全部被内核拒绝才算沙箱可用。',
         activeStageIndex: 1,
         messages: [
           {
             role: 'system',
             label: 'SelfProbe · Fail-Closed Check',
-            content: 'probe write(/tmp/outside_probe) -> EACCES (ok!) | probe connect(1.1.1.1:80) -> EPERM (ok!)',
+            content: 'probe write(/tmp/outside_probe) -> EACCES (ok!) | probe TcpListener::bind(127.0.0.1:0) -> EPERM (ok!)',
             isNew: true,
           },
         ],
@@ -130,11 +130,11 @@ pub enum TrampolineMode {
   },
   solution: {
     summary:
-      '把内核降权逻辑封装进独立的单线程跳板二进制 `orangeagent-sandbox-exec`，主仓保持零 `unsafe` 与 Fail-Closed：',
+      '用操作系统原生机制替代正则拦截，把内核降权逻辑封装进独立单线程跳板 `orangeagent-sandbox-exec`，保持零 `unsafe` 与 Fail-Closed：',
     keyIdeas: [
-      '单线程跳板进程（Trampoline）：主仓通过环境变量传递 JSON 序列化的 TrampolineSpec，子进程在纯粹单线程环境下依次施加 setrlimit、Landlock 与 Seccomp BPF，最后 execvp 替换映像，主仓全程 #![forbid(unsafe_code)]。',
-      '双平台原生隔离：Linux 使用 Landlock（文件白名单）+ Seccomp（禁外联网络）+ setrlimit（防写爆磁盘/core dump 泄密）；macOS 生成精确的 Seatbelt（sandbox-exec）策略文件。',
-      'SelfProbe Fail-Closed 自检：通过 TrampolineMode::SelfProbe 在沙箱内主动尝试越权写和外联，验证内核确实拦住了才放行；不支持沙箱时明确报错拒绝静默裸奔。',
+      '双平台原生内核隔离：Linux 组合 Landlock（文件白名单）+ Seccomp BPF（禁外联网络）+ setrlimit（防写爆磁盘/core dump 泄密）；macOS 生成精确的 Seatbelt（sandbox-exec）策略文件，彻底替代脆弱的正则匹配。',
+      '单线程跳板进程（Trampoline）：主仓通过环境变量传递 JSON 序列化的 TrampolineSpec，由独立子进程在纯单线程环境下施加隔离后 execvp 替换映像，主仓全程 #![forbid(unsafe_code)] 且规避多线程 fork 死锁。',
+      'SelfProbe Fail-Closed 自检：通过 TrampolineMode::SelfProbe 在沙箱内主动尝试越权写和外联，实测确认内核确实拦住了才放行；不支持沙箱时明确报错拒绝静默裸奔。',
     ],
   },
   walkthrough: [
@@ -230,7 +230,7 @@ pub enum TrampolineMode {
   },
   deepDive: {
     dataFlow: [
-      'WorkspacePolicy 根据当前工作区生成 ResolvedFilesystemPlan（读写白名单与网络策略）。',
+      'SandboxPolicy 根据当前工作区生成 ResolvedFilesystemPlan（读写白名单与网络策略）。',
       '主进程将 TrampolineSpec 序列化进环境变量并拉起单线程 orangeagent-sandbox-exec。',
       '跳板依次施加 setrlimit -> Landlock -> Seccomp BPF，随后 execvp 执行目标命令。',
     ],

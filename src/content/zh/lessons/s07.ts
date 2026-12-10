@@ -12,13 +12,13 @@ export const LESSON_S07: LessonContent = {
     '上下文压缩有两道防线：第一道是在工具结果进入 messages[] 的入口处，把超过 30KB/500 行的巨型输出落盘只留头尾指针（从此永不回改，100% 保住前序缓存）；第二道是在 Token 达 75% 高水位时，按“ToolCall + 全部配对 ToolResult”原子组边界切分，把旧历史压缩为结构化 CompactionSummary，原样保留最近 20% 热尾。',
   keySymbols: ['SpillConfig', 'spill_tool_output', 'CompactionConfig', 'CompactionSummary', 'DEFAULT_WATERMARK_RATIO'],
   coreSkeleton: `// 防线 1：入口 30KB / 500 行落盘指针，入队后永不修改以保住 Prompt Cache
-let outcome = spill_tool_output(artifacts_root, turn_id, call_id, &raw_output)?;
+let outcome = spill_tool_output(artifacts_root, turn_id, call_id, &raw_output, &spill_config)?;
 
 // 防线 2：达 75% 高水位时，按原子组边界切分：旧历史 -> CompactionSummary，最近 20% -> 原样保留
 if estimated_tokens >= config.high_watermark_tokens() {
-    let split_idx = find_atomic_group_boundary(&messages, config.protected_tail_tokens());
+    let split_idx = find_atomic_split_index(&messages, config.protected_tail_tokens());
     let summary = summarizer.summarize(&messages[..split_idx]).await?;
-    replace_prefix_with_summary(&mut messages, split_idx, summary);
+    compact_if_needed(&mut messages, split_idx, summary);
 }`,
   simulator: {
     title: '两级上下文压缩与原子边界剧场',
@@ -122,17 +122,19 @@ if estimated_tokens >= config.high_watermark_tokens() {
       '长任务 Agent 跑上 30 轮后必定撞上两堵墙：单次巨型工具输出瞬间撑爆窗口，或者多轮对话积累到接近上下文上限。粗暴截断或事后乱删消息都会引发灾难：',
     painPoints: [
       '事后回头去删改早期 ToolResult（所谓后置 micro-compact），会直接破坏前序字节一致性，导致昂贵的 Prompt Cache 全部失效。',
+      '压缩时机与近因保留难平衡：等到真正触发 ContextOverflow 才压缩往往已请求失败，而把所有历史一把压缩又会丢掉最近几轮刚改的代码上下文。',
       '按消息条数或 Token 数硬切历史，极易把 Assistant 的 tool_use 和紧随其后的 tool_result 劈断，模型 API 直接返回 400 Invalid Request。',
       '自由格式的一段话摘要很容易丢掉“已经改过哪些文件”和“用户的硬性约束”，导致 Agent 压缩后重复踩坑。',
     ],
   },
   solution: {
     summary:
-      '在 orangeagent-context 中用“入口落盘只留指针 + 75% 高水位结构化原子压缩”解决上述全部问题：',
+      '在 orangeagent-context 中用“入口落盘只留指针 + 75% 高水位保热尾 + 原子闭包与 7 段结构化摘要”四步解掉：',
     keyIdeas: [
       '入口 Spill-to-Disk（30KB / 500 行阈值）：巨型输出在入队前就落盘到 artifacts 目录，messages[] 里只放头 80 行 + 尾 80 行 + 文件路径指针，且入队后永不再改，100% 保护缓存。',
-      '75% 高水位 + 20% 保护热尾：估算 Token 达 75% 时触发压缩，从尾部向前累计约 20% 窗口的近期上下文原样保留。',
-      '原子闭包边界 + 7 段结构化摘要：切分点严格对齐“User 轮 / 完整 ToolCall+ToolResult 组”，摘要强制包含 Goal、Modified Files、Key Decisions、Hard Constraints、Pending & Errors 等 7 个固定字段。',
+      '75% 高水位触发 + 20% 保护热尾：估算 Token 达 75% 窗口水位即提前触发压缩，同时从尾部向前累计约 20% 窗口的近期上下文原样保留。',
+      '原子闭包边界切分：切分点严格对齐“User 轮 / 完整 ToolCall+ToolResult 组”原子闭包，绝不劈断工具调用与结果配对。',
+      '7 段结构化 CompactionSummary：摘要强制包含 Goal、Modified Files、Key Decisions、Hard Constraints、Pending & Errors 等 7 个固定字段，防止关键约束蒸发。',
     ],
   },
   walkthrough: [

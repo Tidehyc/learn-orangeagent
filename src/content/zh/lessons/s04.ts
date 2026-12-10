@@ -18,8 +18,8 @@ export const LESSON_S04: LessonContent = {
 }
 
 // 切分支绝不删除旧历史，只追加一条 BranchSwitch 并移动 active_leaf_id
-pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreError> {
-    self.append(EntryKind::BranchSwitch { target_leaf_id: target_leaf_id.into(), label: None })
+pub fn switch_branch(&mut self, target_leaf_id: &str) -> Result<&SessionEntry, SessionStoreError> {
+    self.append_entry(EntryKind::BranchSwitch { target_leaf_id: target_leaf_id.into(), label: None })
 }`,
   simulator: {
     title: 'Append-only 会话树分叉剧场',
@@ -50,7 +50,7 @@ pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreErro
           { label: '分支数', value: '1', tone: 'default' },
           { label: '文件模式', value: 'Append-only JSONL', tone: 'default' },
         ],
-        logLine: 'JsonlSessionStore::append(e2, parent=e1)',
+        logLine: 'JsonlSessionStore::append_message(e2, parent=e1)',
       },
       {
         id: 'tree-2',
@@ -139,9 +139,9 @@ pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreErro
     summary:
       '采用极简的 Append-only 单文件树状 JSONL 模型，把“持久化真相”与“当前视图指针”彻底分离：',
     keyIdeas: [
-      'parent_id 有向无环树：每条 SessionEntry 自带 id 与 parent_id，加载时从 active_leaf_id 沿 parent_id 逆向回溯即可还原当前分支的线性 messages[]。',
-      '无损 BranchSwitch：/branch 或 /tree 切换分支只需向文件末尾追加一条 BranchSwitch 记录，旧分支永远留在历史中。',
-      '尾行崩溃自愈与环路防御：打开文件时若末尾存在未写完的半截 JSON 行，自动 truncate 到上一行结尾；加载阶段执行 CycleDetected 校验防止坏数据死循环。',
+      'Append-only 逐行追加与尾行自愈：每条记录只向 JSONL 末尾追加一行而不再重写整文件；打开文件时若末尾存在崩溃留下的半截 JSON 行，自动 truncate 回上一行完整结尾，保住前序所有记录。',
+      '无损 BranchSwitch：/branch 或 /tree 切换分支只需向文件末尾追加一条 BranchSwitch 记录，旧的试错分支永远留在历史中随时可切回。',
+      'parent_id 有向无环树与边界重建：每条 SessionEntry 自带 id、parent_id 及压缩/分叉标记，加载时从 active_leaf_id 沿 parent_id 逆向回溯到最近压缩边界即可还原当前分支的 messages[]（并做 CycleDetected 环路校验防坏数据死循环）。',
     ],
   },
   walkthrough: [
@@ -248,7 +248,7 @@ pub enum RolloutCmd {
   },
   deepDive: {
     dataFlow: [
-      '新消息通过 JsonlSessionStore::append 附带当前 active_leaf_id 作为 parent_id 写入文件末尾。',
+      '新消息通过 JsonlSessionStore::append_message 附带当前 active_leaf_id 作为 parent_id 写入文件末尾。',
       '执行 /branch 时写入 EntryKind::BranchSwitch 并更新内存中的 active_leaf_id。',
       '构造上下文时从 active_leaf_id 沿 parent_id 逆向回溯（带 HashSet 环路检测）得到当前分支消息链。',
     ],

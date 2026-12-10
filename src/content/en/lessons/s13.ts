@@ -16,7 +16,7 @@ let config = PoolConfig::server_default(); // elastic(6, 2, 2)
 
 // Strictly serialized within a session via SessionLane; supports User interrupt preemption and between-turn Inject merging
 let permit = origin_pools.acquire(origin, cancel).await?;
-let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
+let receipt = spine_scheduler.submit(turn_request).await?;
 // Daemon serves CLI, Cron, and IDE plugins simultaneously over UDS / SSE and ACP (JSON-RPC)`,
   simulator: {
     title: 'Dual-Pool Scheduling, Lane Serialization & Daemon Preemption Theater',
@@ -85,7 +85,7 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
         metrics: [
           { label: 'Concurrent JSONL Writes', value: '0 (Lane-serialized)', tone: 'success' },
           { label: 'Waiter Tracking', value: 'TrackedWaiter RAII', tone: 'accent' },
-          { label: 'Interjection Modes', value: 'Queue / Steer / Interrupt', tone: 'default' },
+          { label: 'Busy Policies', value: 'Append / Inject / Interrupt', tone: 'default' },
         ],
         logLine: 'SessionLane serialized concurrent submit on sess_01',
       },
@@ -124,9 +124,9 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
     summary:
       'Build "Lane session serialization + OriginPools dual-pool isolation + Daemon multi-client protocols" across orangeagent-spine and orangeagent-cli:',
     keyIdeas: [
-      'Per-session `SessionLane`: each active `session_id` owns an independent Lane enforcing strict serial execution, supporting `Queue`, `Steer` (between-turn injection), and `Interrupt` (foreground preemption).',
+      'Per-session `SessionLane`: each active `session_id` owns an independent Lane enforcing strict serial execution, supporting `Append` (queue), `Inject` (between-turn steering), and `Interrupt` (foreground preemption).',
       '`OriginPools` dual-pool isolation (6+2+2): separates foreground `User` and background `System` origins with 6 dedicated user slots + 2 system slots + 2 elastic shared slots, eliminating background starvation.',
-      '`TrackedWaiter` graceful drain & multi-client transport: RAII `Drop` counting tracks all in-flight requests for leak-free shutdown, paired with `flock` to prevent duplicate Daemons while serving UDS/SSE and ACP IDE protocols.',
+      '`TrackedWaiter` graceful drain: RAII `Drop` counting tracks all in-flight requests so shutdown flushes cleanly with zero dirty state (paired with `flock` to prevent duplicate Daemons while serving UDS/SSE and ACP IDE protocols).',
     ],
   },
   walkthrough: [
@@ -148,8 +148,8 @@ let receipt = session_lane.submit_or_steer(origin, prompt, cancel).await?;
     },
   ],
   changesFromPrev: [
-    'Implemented SessionLane (serialization/steer/preemption), OriginPools (6+2+2), and flock file locking in orangeagent-spine.',
-    'Completed the Daemon service, Cron scheduler, and ACP IDE transport in orangeagent-cli, closing the 13-lesson architectural arc.',
+    'Implemented SessionLane (Append/Inject/Interrupt), OriginPools (6+2+2), flock file locking, and the Daemon / ACP IDE transports in orangeagent-spine.',
+    'Wired the Daemon entrypoint and Cron scheduler in orangeagent-cli, closing the 13-lesson architectural arc.',
   ],
   tryIt: {
     description: 'Run orangeagent-spine Lane preemption and OriginPools isolation tests:',

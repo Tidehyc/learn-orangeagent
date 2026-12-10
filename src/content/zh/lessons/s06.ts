@@ -13,11 +13,14 @@ export const LESSON_S06: LessonContent = {
   keySymbols: ['SqliteSessionIndex', 'MemorySearchTool', 'MemorySearchHit', 'should_trigger_hybrid_rewrite'],
   coreSkeleton: `// SQLite FTS5 只做派生索引，Exposed as an on-demand Tool（零破坏 Prompt Cache）
 async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
-    let mut hits = self.index.search_bm25(&args.query, limit)?;
+    let mut hits = self.index.search_memory(&args.query, limit)?;
     // 只有命中 < 3 条或偏好类提问时，才触发一次轻量 LLM 同义词改写并二次检索
     if should_trigger_hybrid_rewrite(&args.query, hits.len()) {
-        let expanded = self.rewrite_or_terms(&args.query, ctx).await?;
-        hits.extend(self.index.search_bm25(&expanded, limit)?);
+        let expanded = rewrite_query_with_llm(&args.query, ctx).await?;
+        let rw_hits = self.index.search_memory(&expanded, limit)?;
+        if !rw_hits.is_empty() {
+            hits = rw_hits;
+        }
     }
     ToolOutput::ok(format_hits(hits))
 }`,
@@ -86,11 +89,11 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
           },
         ],
         metrics: [
-          { label: '合并去重命中', value: '4 hits', tone: 'success' },
+          { label: '改写二次命中', value: '4 hits', tone: 'success' },
           { label: '精确标识符对比', value: '若搜 JsonlSessionStore 则 0 LLM 直出', tone: 'default' },
           { label: '索引可重建性', value: '可从 JSONL 秒级全量重建', tone: 'accent' },
         ],
-        logLine: 'FTS5 expanded query returned 4 deduplicated hits',
+        logLine: 'FTS5 expanded query returned 4 hits',
       },
       {
         id: 'mem-4',
@@ -143,7 +146,7 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
       heading: '1. SqliteSessionIndex：WAL 模式与 FTS5 派生表',
       filePath: 'crates/orangeagent-spine/src/session/sqlite.rs',
       explanation:
-        'SQLite 只存会话元数据与 message 正文的 FTS5 倒排索引。每次会话追加消息时顺便增量同步，启动时比对文件 mtime/大小即可快速补齐离线改动；哪怕整个 .db 文件被删掉，也能从 JSONL 重新扫描恢复。',
+        'SQLite 只存会话元数据与 message 正文的 FTS5 倒排索引。每次会话追加消息时可通过 index_session 增量同步；哪怕整个 .db 文件被删掉，也能调用 rebuild_from_jsonl_dir 从 JSONL 目录秒级全量重建恢复。',
       pitfall:
         'FTS5 查询语法对连字符 -、冒号 : 等符号很敏感，构造查询前必须对用户输入做词元清洗与引号转义，否则会直接报 SQLite syntax error。',
     },
@@ -153,7 +156,7 @@ async fn execute(&self, args: Value, ctx: &ToolContext) -> ToolOutput {
       explanation:
         '精确搜 `crates/orangeagent-core/src/tool.rs` 或 `AgentLoop::run_turn` 时，BM25 往往 1~2 条就能精准命中；如果盲目调 LLM 改写成一堆同义词反而会引入噪音。因此函数会先识别精确标识符并直接放行。',
       pitfall:
-        '改写 Prompt 要求模型只输出 `OR` 连接的关键词，且合并结果时要按 `(session_id, entry_id)` 去重，优先保留原始字面高分命中。',
+        '改写 Prompt 要求模型只输出 `OR` 连接的关键词，并经 normalize_rewritten_or_query 规范化后再查 FTS5；若二次检索有结果则以扩召回结果替换初始稀疏命中，若为空则回退保留原命中。',
     },
   ],
   changesFromPrev: [
@@ -233,7 +236,7 @@ fn body(&self) -> ContentItem {
     dataFlow: [
       'JsonlSessionStore 追加消息后同步更新 SqliteSessionIndex 中的 FTS5 倒排表。',
       '模型发起 memory_search(query) 时先执行原词 BM25 检索。',
-      '若非精确标识符且命中 < 3 条（或含偏好意图），触发轻量同义词 OR 改写并二次合并结果。',
+      '若非精确标识符且命中 < 3 条（或含偏好意图），触发轻量同义词 OR 改写并二次检索（非空则替换初始稀疏命中）。',
     ],
     contracts: [
       {

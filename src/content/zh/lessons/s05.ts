@@ -16,7 +16,7 @@ export const LESSON_S05: LessonContent = {
 let plan = CachePlan::for_anthropic(has_tools, has_system, &cacheable_indices, CacheTtl::Ephemeral5m);
 
 // 每轮发送前校验 (system, tools) 的 FNV-1a 指纹，一旦漂移立即告警
-match prefix_guard.check(system_prompt.as_deref(), &tools) {
+match prefix_guard.verify(system_prompt.as_deref(), &tools) {
     PrefixCheck::Pinned(_) | PrefixCheck::Stable(_) => send_with_cache(plan),
     PrefixCheck::Drifted { .. } => warn!("static prefix drifted -> cache busted!"),
 }`,
@@ -132,18 +132,18 @@ match prefix_guard.check(system_prompt.as_deref(), &tools) {
     summary:
       'Coding Agent 动辄连续运行 20~50 轮，每轮都要把几千行系统指令、工具 Schema 和历史对话重新发给模型。如果没有工程化的缓存策略，账单和首字延迟都会失控：',
     painPoints: [
-      'System Prompt 里只要混入每秒变化的当前时间、随机 UUID 或未排序的工具列表，整段前缀哈希就会轮轮不同，Prompt Cache 命中率直接归零。',
-      '每轮新增工具并动态修改 tools[]，或者把新发现的文档塞回 System Prompt，都会从修改点开始击穿后续所有历史缓存。',
-      '缺少可观测的前缀校验机制，缓存悄悄失效几天后看账单才发现成本暴涨。',
+      '静态前缀不稳：System Prompt 里只要混入实时时间、随机 UUID 或未排序工具列表，或者中途把新工具/新文档塞回头部，就会从修改点开始轮轮击穿 Prompt Cache。',
+      '多轮对话断点受限：随着对话推进，历史消息每轮都在变长，既需要把新积累的历史纳入缓存，又不能超过 Anthropic 单次最多 4 个 cache_control 断点的硬性上限。',
+      '缓存失效缺少可观测性：哪怕某个模块悄悄改动了一个字节，沉默的缓存击穿也要等几天后看账单暴涨才发现。',
     ],
   },
   solution: {
     summary:
-      '在 orangeagent-ai 与 orangeagent-context 中建立“静态前缀冻结 + 动态尾注追加 + 四断点滚动计划”三件套：',
+      '在 orangeagent-ai 与 orangeagent-context 中建立“静态前缀冻结 + 四断点滚动计划 + 指纹漂移守卫”三件套：',
     keyIdeas: [
-      'StaticPrefixSpec 冻结头部：系统指令、AGENTS.md 与按字母序排列的 Skill 摘要在会话启动时一次性组装，完整 Skill 正文绝不提前注入，而是由模型按需 read。',
-      'CachePlan 四断点滚动布局：严格适配 Anthropic 最多 4 个 cache_control 断点的限制——ToolsEnd、SystemEnd、倒数第二轮 HistoryPenultimate 与最新轮 HistoryLatest。',
-      'PrefixFingerprint 实时守卫：每轮发送前对 (system, tools) 计算 64 位 FNV-1a 指纹，一旦发生 Drifted 立即暴露问题。',
+      'StaticPrefixSpec 冻结头部与尾注外置：系统指令、AGENTS.md 与按字母序排列的 Skill 摘要在启动时一次性冻结（完整 Skill 正文按需 read，动态状态以尾注形式追加到用户消息末尾而非改写头部）。',
+      'CachePlan 四断点滚动布局：严格适配 Anthropic 4 断点上限，把断点精确落到 ToolsEnd、SystemEnd、倒数第二轮 HistoryPenultimate 与最新轮 HistoryLatest，随对话自然前滚。',
+      'PrefixFingerprint 实时守卫：每轮发送前对 (system, tools) 计算 64 位 FNV-1a 指纹，一旦发生 Drifted 立即暴露问题根源。',
     ],
   },
   walkthrough: [

@@ -15,9 +15,9 @@ export const LESSON_S11: LessonContent = {
 pub enum SubagentIsolation { None, Worktree }    // Write 默认开启独立 git worktree 隔离
 
 // 子智能体从全新 messages = [] 启动，绝不继承主对话噪音，结束后只返回浓缩摘要 + diff_stat
-let lease = worktree_manager.acquire(task_id).await?;
+let lease = worktree_manager.create(Some(task_id)).await?;
 let report = subagent_loop.run(fresh_messages, lease.path()).await?;
-worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::RemoveIfClean).await?;`,
+worktree_manager.inspect_and_finalize(&lease).await?;`,
   simulator: {
     title: '双模 Subagent 与 Worktree 隔离剧场',
     subtitle: '点击 Next，观察主 Agent 如何分派 ReadOnly 探索子智能体降本降噪，以及两个 Write 子智能体如何在各自 Worktree 中并行改代码',
@@ -131,7 +131,7 @@ worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::Remov
   },
   problem: {
     summary:
-      '随着代码库变大，单个主 Agent 很快会遇到上下文爆炸与并行写冲突两个瓶颈：',
+      '随着代码库变大，单个主 Agent 很快会遇到上下文爆炸、推理成本与并行写冲突三个瓶颈：',
     painPoints: [
       '主 Agent 亲自做 10 轮 grep/read 查资料，会把大量无关文件片段留在主上下文里，挤占后续写代码和推理的注意力。',
       '全用最贵的旗舰模型去“找文件”，既慢又烧钱，其实探索任务完全可以交给轻量模型。',
@@ -140,10 +140,10 @@ worktree_manager.cleanup_according_to_policy(lease, WorktreeCleanupPolicy::Remov
   },
   solution: {
     summary:
-      '把子智能体做成“双模权限 + 双重隔离”的标准化工具（SubagentTool），由 WorktreeManager 管理物理目录生命周期：',
+      '把子智能体做成“独立空上下文 + 双模权限路由 + 物理隔离”的标准化工具（SubagentTool），由 WorktreeManager 管理目录生命周期：',
     keyIdeas: [
-      '双模路由（SubagentMode）：ReadOnly 模式只挂载 read/grep/glob 并优先路由到 ModelRole::ExploreSubagent（降本提速）；Write 模式挂载完整核心工具并使用 ModelRole::Main。',
       '全新空上下文（Fresh Context）：每个子智能体从空 messages[] 起跑，最多跑 10~25 轮，结束时只把浓缩结论传回父 Agent，彻底隔离探索噪音。',
+      '双模路由（SubagentMode）：ReadOnly 模式只挂载 read/grep/glob 并优先路由到 ModelRole::ExploreSubagent 轻量模型（降本提速）；Write 模式才挂载完整核心工具并使用 ModelRole::Main。',
       'Worktree 物理隔离：Write 模式默认分配临时 git worktree（存放在 <temp>/orangeagent-worktrees/<hash> 避免被主区 glob/ShadowGit 扫描），按 RemoveIfClean 策略自动清理或保留脏改动 diff。',
     ],
   },

@@ -22,7 +22,7 @@ export const LESSON_S01: LessonContent = {
 
         let results = execute_tools(&reply.tool_calls);
         messages.extend(results);
-        messages.extend(steer_queue.drain_user_messages());
+        messages.extend(steer_queue.drain_all());
     }
 }`,
   simulator: {
@@ -48,7 +48,7 @@ export const LESSON_S01: LessonContent = {
           { label: 'stop_reason', value: '—', tone: 'default' },
           { label: 'messages.len()', value: '1', tone: 'accent' },
         ],
-        logLine: 'AgentLoop::run(user_prompt) started',
+        logLine: 'AgentLoop::run_turn(user_prompt) started',
       },
       {
         id: 'loop-2',
@@ -141,7 +141,7 @@ export const LESSON_S01: LessonContent = {
         ],
         metrics: [
           { label: 'Loop Turn', value: 'Turn #2', tone: 'accent' },
-          { label: 'Execution Barrier', value: 'StateMutatingSequential', tone: 'warning' },
+          { label: 'Execution Barrier', value: 'ExclusiveSequential', tone: 'warning' },
           { label: 'messages.len()', value: '5', tone: 'accent' },
         ],
         logLine: 'tool::edit("Cargo.toml") -> 1 hunk applied',
@@ -189,16 +189,16 @@ export const LESSON_S01: LessonContent = {
     painPoints: [
       'Single-turn Q&A has no environment feedback: the model cannot see real compiler errors or file contents and can only guess from training memory.',
       'Blind concurrency or pure serialization both fail: running multiple reads serially is too slow, while running edit and read concurrently out-of-order corrupts files.',
-      'Lack of boundary guards leads to runaway loops: if the model emits malformed JSON args or drifts off-course on a long task, missing bounded self-healing and mid-run steering causes infinite spinning.',
+      'Lack of boundary guards leads to runaway loops: if the model emits malformed JSON args, gets stuck in a spin, or drifts off-course on a long task, missing bounded self-healing and mid-run steering causes infinite spinning.',
     ],
   },
   solution: {
     summary:
-      'Keep the outermost while loop ultra-simple, adding only three lightweight, orthogonal engineering enhancements:',
+      'Converge AgentLoop onto three orthogonal layers: "minimal closed loop + concurrency scheduling + boundary guards":',
     keyIdeas: [
-      'Parallel reads, sequential mutations: tools declare whether they are read-only or state-mutating; the loop automatically batches contiguous read-only calls concurrently and serializes writes.',
-      'Bounded self-healing: when the model emits invalid JSON, wrap the error as a ToolResult so it can self-correct, while capping max retries to prevent infinite loops.',
-      'Inter-turn steering (SteerQueue) & Hook interception: mid-run corrections typed by the user are drained seamlessly into the next turn after the current tool batch finishes, without waiting for the entire task.',
+      'Minimal ReAct loop closure: each turn sends a request → collects ToolCalls → executes tools and appends ToolResults back into messages[], exiting only when no new tool calls remain so the model iterates on real feedback.',
+      'Parallel reads, sequential mutations: tools declare whether they are read-only or state-mutating; the loop automatically batches contiguous read-only calls concurrently (join_all) and serializes writes.',
+      'Bounded self-healing & mid-run steering: malformed JSON args are wrapped as error ToolResults for self-correction with strict max retries, paired with max_iterations to prevent infinite loops and SteerQueue to inject user corrections between turns (with Hook extension points attached cleanly at turn/tool boundaries).',
     ],
   },
   walkthrough: [
@@ -208,7 +208,7 @@ export const LESSON_S01: LessonContent = {
       explanation:
         'In the reference implementation OrangeAgent, AgentLoop does the exact same thing as the minimal skeleton above: send request → collect ToolCalls → exit if none, otherwise execute tools and append results. Logging, approvals, and UI rendering are broadcast outward via an event stream without coupling business logic into the loop.',
       pitfall:
-        'Always enforce a strict max_turns cap per run; otherwise, if the model gets stuck in an "edit bug → test fails → edit bug" cycle, your API bill will burn indefinitely.',
+        'Always enforce a strict max_iterations cap per run; otherwise, if the model gets stuck in an "edit bug → test fails → edit bug" cycle, your API bill will burn indefinitely.',
     },
     {
       heading: '2. Batch contiguous read-only calls, serialize writes',
@@ -335,7 +335,7 @@ pub(crate) struct SessionIo {
         symbol: 'Tool',
         kind: 'Trait',
         file: 'crates/orangeagent-core/src/tool.rs',
-        responsibility: 'Defines tool schema, ConcurrencyMode (ReadOnlyParallel / StateMutatingSequential), and execution entry point',
+        responsibility: 'Defines tool schema, ConcurrencyMode (ReadOnlyParallel / ExclusiveSequential), and execution entry point',
       },
       {
         symbol: 'SteerQueue',

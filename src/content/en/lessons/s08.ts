@@ -14,7 +14,7 @@ export const LESSON_S08: LessonContent = {
   coreSkeleton: `// Main process stays 100% #![forbid(unsafe_code)], passing serialized TrampolineSpec to a single-threaded trampoline:
 // 1. setrlimit (RLIMIT_FSIZE=64MiB, RLIMIT_CORE=0)
 // 2. Landlock locks down read-only / writable directory allowlists
-// 3. Seccomp BPF blocks non-loopback outbound socket connections
+// 3. Seccomp BPF blocks all AF_INET/AF_INET6 network socket creation
 // 4. execvp replaces image with target command; or SelfProbe actively probes unauthorized access to verify kernel enforcement
 pub enum TrampolineMode {
     Exec { program: String, args: Vec<String>, workdir: PathBuf },
@@ -34,7 +34,7 @@ pub enum TrampolineMode {
           {
             role: 'system',
             label: 'Sandbox Policy',
-            content: 'rw_roots = ["/workspace", "/tmp/orange"] | ro_roots = ["/usr", "/lib"] | network = Blocked',
+            content: 'read_write_paths = ["/workspace", "/tmp/orange"] | read_only_paths = ["/usr", "/lib"] | network = Offline',
             isNew: true,
           },
         ],
@@ -43,18 +43,18 @@ pub enum TrampolineMode {
           { label: 'macOS Kernel', value: 'sandbox-exec (Seatbelt)', tone: 'default' },
           { label: 'Main Crate unsafe', value: '0 (forbid(unsafe_code))', tone: 'success' },
         ],
-        logLine: 'ResolvedFilesystemPlan computed -> 2 rw_roots, network=Blocked',
+        logLine: 'ResolvedFilesystemPlan computed -> 2 read_write_paths, network=Offline',
       },
       {
         id: 'sbx-2',
         title: '2. Run TrampolineMode::SelfProbe to verify Fail-Closed behavior',
-        caption: 'Before running any real task, the trampoline attempts to write outside the workspace and connect to an external IP from inside the sandbox: the sandbox is considered usable only if both are rejected by the kernel.',
+        caption: 'Before running any real task, the trampoline attempts to write outside the workspace and bind a local TCP socket (127.0.0.1:0) from inside the sandbox: the sandbox is considered usable only if both are rejected by the kernel.',
         activeStageIndex: 1,
         messages: [
           {
             role: 'system',
             label: 'SelfProbe · Fail-Closed Check',
-            content: 'probe write(/tmp/outside_probe) -> EACCES (ok!) | probe connect(1.1.1.1:80) -> EPERM (ok!)',
+            content: 'probe write(/tmp/outside_probe) -> EACCES (ok!) | probe TcpListener::bind(127.0.0.1:0) -> EPERM (ok!)',
             isNew: true,
           },
         ],
@@ -130,10 +130,10 @@ pub enum TrampolineMode {
   },
   solution: {
     summary:
-      'Encapsulate kernel privilege-dropping logic in a standalone single-threaded trampoline binary `orangeagent-sandbox-exec`, keeping the main crate zero-`unsafe` and Fail-Closed:',
+      'Replace fragile regexes with OS-native isolation, encapsulating kernel privilege-dropping in a standalone single-threaded trampoline `orangeagent-sandbox-exec` while keeping zero `unsafe` and Fail-Closed:',
     keyIdeas: [
-      'Single-threaded trampoline process: the main crate passes a JSON-serialized TrampolineSpec via environment variable; the child process applies setrlimit, Landlock, and Seccomp BPF in a purely single-threaded environment before execvp replaces the image, keeping the main crate 100% #![forbid(unsafe_code)].',
-      'Cross-platform native isolation: Linux uses Landlock (file allowlist) + Seccomp (block outbound network) + setrlimit (prevent disk exhaustion / core-dump leaks); macOS generates a precise Seatbelt (sandbox-exec) profile.',
+      'Cross-platform native kernel isolation: Linux combines Landlock (file allowlist) + Seccomp BPF (block outbound network) + setrlimit (prevent disk exhaustion / core-dump leaks); macOS generates a precise Seatbelt (sandbox-exec) profile, replacing brittle regex matching.',
+      'Single-threaded trampoline process: the main crate passes a JSON-serialized TrampolineSpec via env var; the standalone child process applies isolation in a purely single-threaded state before execvp replaces the image, keeping the main crate 100% #![forbid(unsafe_code)] and avoiding multithreaded fork deadlocks.',
       'Fail-Closed SelfProbe: TrampolineMode::SelfProbe actively attempts an unauthorized write and outbound connection inside the sandbox, allowing execution only after confirming the kernel blocks both; unsupported environments fail explicitly instead of running naked.',
     ],
   },
@@ -230,7 +230,7 @@ pub enum TrampolineMode {
   },
   deepDive: {
     dataFlow: [
-      'WorkspacePolicy computes a ResolvedFilesystemPlan (read/write allowlists and network policy) for the current workspace.',
+      'SandboxPolicy computes a ResolvedFilesystemPlan (read/write allowlists and network policy) for the current workspace.',
       'The main process serializes TrampolineSpec into an environment variable and spawns the single-threaded orangeagent-sandbox-exec.',
       'The trampoline sequentially applies setrlimit -> Landlock -> Seccomp BPF, then execvp executes the target command.',
     ],

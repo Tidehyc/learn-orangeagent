@@ -18,8 +18,8 @@ export const LESSON_S04: LessonContent = {
 }
 
 // Switching branches never deletes old history; it only appends a BranchSwitch and moves active_leaf_id
-pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreError> {
-    self.append(EntryKind::BranchSwitch { target_leaf_id: target_leaf_id.into(), label: None })
+pub fn switch_branch(&mut self, target_leaf_id: &str) -> Result<&SessionEntry, SessionStoreError> {
+    self.append_entry(EntryKind::BranchSwitch { target_leaf_id: target_leaf_id.into(), label: None })
 }`,
   simulator: {
     title: 'Append-Only Session Tree Branching Theater',
@@ -50,7 +50,7 @@ pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreErro
           { label: 'Branch Count', value: '1', tone: 'default' },
           { label: 'File Mode', value: 'Append-only JSONL', tone: 'default' },
         ],
-        logLine: 'JsonlSessionStore::append(e2, parent=e1)',
+        logLine: 'JsonlSessionStore::append_message(e2, parent=e1)',
       },
       {
         id: 'tree-2',
@@ -139,9 +139,9 @@ pub fn branch_to(&mut self, target_leaf_id: &str) -> Result<(), SessionStoreErro
     summary:
       'Adopt a minimalist append-only, single-file tree-structured JSONL model that cleanly separates "persisted truth" from the "active view pointer":',
     keyIdeas: [
-      'parent_id directed acyclic tree: every SessionEntry carries id and parent_id; on load, walking backward from active_leaf_id along parent_id reconstructs the linear messages[] of the current branch.',
-      'Lossless BranchSwitch: /branch or /tree only appends a BranchSwitch record to the end of the file—old branches remain in history forever.',
-      'Tail-line crash healing and cycle defense: if an incomplete partial JSON line is found at EOF on open, auto-truncate to the previous line ending; run CycleDetected validation on load to prevent infinite loops from bad data.',
+      'Append-only lines & tail-line crash healing: each entry appends a single line to JSONL instead of rewriting the whole file; if a partial JSON line is left at EOF after a crash, auto-truncate to the previous complete line ending so all prior records stay intact.',
+      'Lossless BranchSwitch: /branch or /tree only appends a BranchSwitch record to the end of the file—old exploratory branches remain in history forever and can be switched back to anytime.',
+      'parent_id DAG & boundary reconstruction: every SessionEntry carries id, parent_id, and compaction/branch tags; on load, walking backward from active_leaf_id along parent_id up to the nearest compaction boundary reconstructs the current branch\'s messages[] (with CycleDetected checks to prevent infinite loops from bad data).',
     ],
   },
   walkthrough: [
@@ -248,7 +248,7 @@ pub enum RolloutCmd {
   },
   deepDive: {
     dataFlow: [
-      'New messages are written to EOF via JsonlSessionStore::append with the current active_leaf_id as parent_id.',
+      'New messages are written to EOF via JsonlSessionStore::append_message with the current active_leaf_id as parent_id.',
       'Executing /branch writes EntryKind::BranchSwitch and updates active_leaf_id in memory.',
       'Building context walks backward from active_leaf_id along parent_id (with HashSet cycle detection) to obtain the active branch message chain.',
     ],
