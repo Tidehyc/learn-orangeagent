@@ -13,6 +13,7 @@ import {
 import type { LessonContent } from '@/types/lesson';
 import { getDict, type Locale } from '@/lib/i18n';
 import { CodeBlock } from '@/components/code/CodeBlock';
+import { InlineMarkdown } from '@/components/ui/InlineMarkdown';
 import { CodexDrawer } from './CodexDrawer';
 
 export interface HighlightedFile {
@@ -106,11 +107,13 @@ export function LessonTabs({
                 {dict.lesson.problemTitle}
               </h2>
               <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
-                {lesson.problem.summary}
+                <InlineMarkdown text={lesson.problem.summary} />
               </p>
               <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
                 {lesson.problem.painPoints.map((pt, i) => (
-                  <li key={i}>{pt}</li>
+                  <li key={i}>
+                    <InlineMarkdown text={pt} />
+                  </li>
                 ))}
               </ul>
             </section>
@@ -120,11 +123,13 @@ export function LessonTabs({
                 {dict.lesson.solutionTitle}
               </h2>
               <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
-                {lesson.solution.summary}
+                <InlineMarkdown text={lesson.solution.summary} />
               </p>
               <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
                 {lesson.solution.keyIdeas.map((idea, i) => (
-                  <li key={i}>{idea}</li>
+                  <li key={i}>
+                    <InlineMarkdown text={idea} />
+                  </li>
                 ))}
               </ul>
             </section>
@@ -142,10 +147,10 @@ export function LessonTabs({
                   className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 sm:p-7"
                 >
                   <h3 className="text-base font-semibold text-[var(--text-primary)] sm:text-lg">
-                    {block.heading}
+                    <InlineMarkdown text={block.heading} />
                   </h3>
                   <p className="text-base leading-7 text-[var(--text-secondary)]">
-                    {block.explanation}
+                    <InlineMarkdown text={block.explanation} />
                   </p>
 
                   {block.code && (
@@ -162,7 +167,7 @@ export function LessonTabs({
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <span className="font-semibold">{dict.lesson.pitfallLabel}</span>
-                        {block.pitfall}
+                        <InlineMarkdown text={block.pitfall} />
                       </div>
                     </div>
                   )}
@@ -179,7 +184,9 @@ export function LessonTabs({
               </h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {lesson.changesFromPrev.map((c, i) => (
-                  <li key={i}>{c}</li>
+                  <li key={i}>
+                    <InlineMarkdown text={c} />
+                  </li>
                 ))}
               </ul>
             </section>
@@ -192,7 +199,7 @@ export function LessonTabs({
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                {lesson.tryIt.description}
+                <InlineMarkdown text={lesson.tryIt.description} />
               </p>
               <pre className="mt-3 code-scroll overflow-x-auto rounded-xl bg-stone-950 p-4 font-mono text-[13px] leading-6 text-emerald-400">
                 {lesson.tryIt.commands.join('\n')}
@@ -256,7 +263,9 @@ export function LessonTabs({
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-500/15 font-mono text-[13px] font-semibold text-orange-700 dark:text-orange-400">
                     {i + 1}
                   </span>
-                  <span>{step}</span>
+                  <span>
+                    <InlineMarkdown text={step} />
+                  </span>
                 </li>
               ))}
             </ol>
@@ -291,7 +300,7 @@ export function LessonTabs({
                         {row.file}
                       </td>
                       <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                        {row.responsibility}
+                        <InlineMarkdown text={row.responsibility} />
                       </td>
                     </tr>
                   ))}
@@ -318,7 +327,9 @@ export function LessonTabs({
                     }
                     className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-muted)]/40"
                   >
-                    <span>{item.question}</span>
+                    <span>
+                      <InlineMarkdown text={item.question} />
+                    </span>
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     ) : (
@@ -331,19 +342,19 @@ export function LessonTabs({
                         <span className="font-semibold text-orange-700 dark:text-orange-400">
                           {dict.lesson.decisionChoice}
                         </span>
-                        {item.choice}
+                        <InlineMarkdown text={item.choice} />
                       </div>
                       <div>
                         <span className="font-semibold text-[var(--text-primary)]">
                           {dict.lesson.decisionRationale}
                         </span>
-                        {item.rationale}
+                        <InlineMarkdown text={item.rationale} />
                       </div>
                       <div>
                         <span className="font-semibold text-[var(--text-primary)]">
                           {dict.lesson.decisionTradeOff}
                         </span>
-                        {item.tradeOff}
+                        <InlineMarkdown text={item.tradeOff} />
                       </div>
                     </div>
                   )}

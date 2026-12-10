@@ -3,6 +3,7 @@ import { ExternalLink, GitCommit, Layers, Sparkles } from 'lucide-react';
 import { getLayerMeta } from '@/lib/layers';
 import { getDict, type Locale } from '@/lib/i18n';
 import type { LessonContent } from '@/types/lesson';
+import { InlineMarkdown } from '@/components/ui/InlineMarkdown';
 
 interface LessonHeaderProps {
   lesson: LessonContent;
@@ -62,7 +63,7 @@ export function LessonHeader({
           {lesson.title}
         </h1>
         <p className="max-w-3xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-          {lesson.subtitle}
+          <InlineMarkdown text={lesson.subtitle} />
         </p>
       </div>
 
@@ -87,7 +88,7 @@ export function LessonHeader({
               {dict.lesson.insightLabel}
             </span>
             <span className="text-[var(--text-primary)]">
-              {lesson.oneLineInsight}
+              <InlineMarkdown text={lesson.oneLineInsight} />
             </span>
           </div>
         </div>

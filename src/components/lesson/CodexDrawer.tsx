@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, ExternalLink, GitCompare } from 'lucide-reac
 import type { CodexComparison } from '@/types/lesson';
 import { getDict, type Locale } from '@/lib/i18n';
 import { CodeBlock } from '@/components/code/CodeBlock';
+import { InlineMarkdown } from '@/components/ui/InlineMarkdown';
 
 interface CodexDrawerProps {
   data: CodexComparison;
@@ -82,7 +83,9 @@ export function CodexDrawer({ data, codexSnippetHtml, locale = 'zh' }: CodexDraw
             </h4>
             <div className="space-y-2.5 text-sm leading-7 text-[var(--text-secondary)] sm:text-base">
               {data.howCodexWorks.map((para, idx) => (
-                <p key={idx}>{para}</p>
+                <p key={idx}>
+                  <InlineMarkdown text={para} />
+                </p>
               ))}
             </div>
           </div>
@@ -118,13 +121,13 @@ export function CodexDrawer({ data, codexSnippetHtml, locale = 'zh' }: CodexDraw
                 {data.architectureContrast.map((row) => (
                   <tr key={row.dimension}>
                     <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                      {row.dimension}
+                      <InlineMarkdown text={row.dimension} />
                     </td>
                     <td className="px-4 py-3 leading-relaxed text-[var(--text-secondary)]">
-                      {row.orangeAgent}
+                      <InlineMarkdown text={row.orangeAgent} />
                     </td>
                     <td className="px-4 py-3 leading-relaxed text-[var(--text-secondary)]">
-                      {row.codexCli}
+                      <InlineMarkdown text={row.codexCli} />
                     </td>
                   </tr>
                 ))}
@@ -139,7 +142,9 @@ export function CodexDrawer({ data, codexSnippetHtml, locale = 'zh' }: CodexDraw
             </h4>
             <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--text-secondary)]">
               {data.tradeOffs.map((item, idx) => (
-                <li key={idx}>{item}</li>
+                <li key={idx}>
+                  <InlineMarkdown text={item} />
+                </li>
               ))}
             </ul>
           </div>
