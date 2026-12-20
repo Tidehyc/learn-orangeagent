@@ -63,6 +63,18 @@ export const EVAL_VERSIONS: EvalVersion[] = [
     ],
     outcome: '只读锚点恢复将 SWE-bench 强压续写通过率由 39% 提至 70%（输入 Token 降 51.1%）。',
   },
+  {
+    version: 'v5',
+    title: 'Harness 生产加固、Span 冻结压缩与跨会话约束同步',
+    commits: ['6e2b7f2', '4cac856', 'b79fa12', '6349d58', 'a916da3'],
+    trigger: '消除多轮连续压缩早期约束衰减、PTL 极端溢出死路与跨会话约束丢失，同时补齐流式并发、韧性降级、Fork 缓存共享与双轨记忆。',
+    changes: [
+      '落地 StreamingToolExecutor、429/529 退避切备模、45s 后台 Shell 看门狗、SubagentMode::Fork 与 4 档 SandboxProfile',
+      '上线上下文压缩 v5：DCP 定向修剪、Span 分段冻结、StickyConstraintLedger 自动废止冲突旧约束、SpanRecallSink 只读 expand_span 与 L0–L4 五级防溢出阶梯',
+      'Turn 结束自动过滤耐久约束并幂等同步至 .orangeagent/memory/sticky-constraints.md（CLI / Daemon / TUI 全接入）',
+    ],
+    outcome: '3 轮连续压缩早期约束存活率从 60.0%–65.0% 跃升至 100.0% (40/40，0 衰减)，摘要器输入 Token 降 52.4%–53.4%；1 MB 单组 read 原地脱水至 798 tokens (82.40 ms)；Release 体积 13.88 MB、冷启动 P50 6.94 ms、Prompt Cache 命中率 89.0%（成本 -73.2%）。',
+  },
 ];
 
 export const EVAL_KPIS: EvalKpi[] = [
@@ -139,6 +151,31 @@ export const EVAL_KPIS: EvalKpi[] = [
     deltaText: '+62.5 pp（仅 22.9% 改写率，中文 R@5 100%）',
     commitRef: 'f8386fa',
   },
+  {
+    id: 'compaction-multi-round-decay',
+    label: '3 轮连续压缩早期约束存活率',
+    benchmark: 'compaction_constraints_probe (12 用例 / 40 条约束)',
+    beforeLabel: 'v4 扁平重压缩 (60.0%)',
+    beforeValue: 60.0,
+    afterLabel: 'v5 Span 冻结 + Sticky 账本 (100.0%)',
+    afterValue: 100.0,
+    unit: '%',
+    deltaText: '+40.0 pp（0 衰减 · 0 次冻结 Span 重写）',
+    commitRef: 'b79fa12',
+  },
+  {
+    id: 'compaction-summarizer-tokens',
+    label: '3 轮压缩摘要器累计输入 Token',
+    benchmark: 'compaction_constraints_probe + 1MB L3 脱水',
+    beforeLabel: 'v4 扁平重压缩 (16,984 tokens)',
+    beforeValue: 16984,
+    afterLabel: 'v5 Span 分段冻结 (7,921 tokens)',
+    afterValue: 7921,
+    unit: 'tokens',
+    deltaText: '-53.4%（1MB 单组 read 亦可 L3 脱水至 798 tokens）',
+    lowerIsBetter: true,
+    commitRef: 'b79fa12',
+  },
 ];
 
 export const AGENT_MATRIX: AgentMatrixRow[] = [
@@ -149,7 +186,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Rust 单二进制',
     openCode: 'TypeScript / Go',
     claudeCode: 'TypeScript (Node/Bun)',
-    orangeAgent: '纯 Rust 单二进制（12.74 MB，冷启动 P50 8.64 ms）',
+    orangeAgent: '纯 Rust 单二进制（13.88 MB，冷启动 P50 6.94 ms）',
   },
   {
     dimension: '工具面设计',
@@ -158,7 +195,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: '精简工具 + apply_patch',
     openCode: '文件 + 搜索 + 内置 LSP',
     claudeCode: '15+ 专用工具 + Task + MCP',
-    orangeAgent: '6+2 黄金工具（16 路并发 18.51ms + 防盲写 + 可选 LSP）',
+    orangeAgent: '14 内置工具（参数级只读并发 + 流式执行 + 防盲写 + LSP）',
   },
   {
     dimension: '并发与调度模型',
@@ -167,7 +204,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'SQ/EQ 异步 Actor 协议',
     openCode: '多会话 HTTP/SSE Server',
     claudeCode: '主会话串行 + 子代理并发',
-    orangeAgent: 'SessionLane + OriginPools(6+2+2) + 122.30ms 进程树清空',
+    orangeAgent: 'StreamingToolExecutor + SessionLane + Elastic(6+2+2) + 45s 后台看门狗',
   },
   {
     dimension: '上下文与缓存',
@@ -176,7 +213,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: '响应压缩 + prompt_cache_key',
     openCode: '会话摘要压缩',
     claudeCode: '静态前缀 + 自动 Compact',
-    orangeAgent: '4 断点 CachePlan（88.4%–88.5% 命中）+ 30KB 落盘 + 75% 原子压缩',
+    orangeAgent: '动静边界（89.0% 命中）+ Span 冻结 + Sticky 自动废止 + L0–L4 阶梯',
   },
   {
     dimension: '会话与时光机',
@@ -185,7 +222,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: '本地 Rollout 日志',
     openCode: 'SQLite 数据库',
     claudeCode: 'JSONL + Checkpoint 撤回',
-    orangeAgent: '树状 JSONL 真相源 + SQLite FTS5 + Shadow-Git（万文件 239ms）',
+    orangeAgent: '树状 JSONL + SQLite FTS5 + 双轨 memory/ + Shadow-Git（万文件 239ms）',
   },
   {
     dimension: '沙箱与执行安全',
@@ -194,7 +231,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Rust 原生 Landlock/Seatbelt',
     openCode: '权限规则确认',
     claudeCode: '权限规则 + OS Sandbox',
-    orangeAgent: '零 unsafe 双 Profile 内核沙箱（130/130 零逃逸，AgentDojo 0%）',
+    orangeAgent: '零 unsafe 四档内核沙箱 + 无头 Fail-Closed + Hook 不变量（130/130 零逃逸）',
   },
   {
     dimension: '子智能体与隔离',
@@ -203,7 +240,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: '受控子 Session 委派',
     openCode: 'Plan/Build 切换',
     claudeCode: '同步并发等待 + 独立上下文',
-    orangeAgent: 'ReadOnly/Write 双模 + 临时 git worktree 隔离',
+    orangeAgent: 'ReadOnly/Write/Fork 缓存共享 + 审批冒泡 + 租约锁 Worktree',
   },
 ];
 
@@ -257,7 +294,7 @@ export const TRADE_OFFS: TradeOffItem[] = [
   {
     id: 'to-6',
     title: '为什么采用 SKILL.md + Hooks + 懒加载 MCP，而不是内嵌 V8/JS 插件引擎？',
-    decision: '用零运行时开销的开放标准组合完成扩展，保持 12.74 MB 单二进制与 8.64 ms（P50）冷启动。',
+    decision: '用零运行时开销的开放标准组合完成扩展，保持 13.88 MB 单二进制与 6.94 ms（P50）冷启动。',
     whyNotAlternatives: [
       '在 Rust 中内嵌 V8/Deno Core 运行 TS 插件会把单二进制撑大到 80MB+，显著拖慢构建与冷启动。',
     ],

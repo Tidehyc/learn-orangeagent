@@ -6,7 +6,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const siteUrl = `https://tidehyc.github.io${basePath}`;
 const title = 'Learn OrangeAgent — 纯 Rust 生产级 Coding Agent 交互式源码教程';
 const description =
-  '从 0 到 1 用纯 Rust 构建生产级 Coding Agent：13 课递进机制与 14 个真实 Git Commit 里程碑演进、交互式架构步进器，并与 OpenAI Codex CLI (codex-rs) 深度对照。';
+  '从 0 到 1 用纯 Rust 构建生产级 Coding Agent：13 课递进机制、6 大 Harness 生产演进与 18 个真实 Git Commit 里程碑，交互式架构步进器，并与 OpenAI Codex CLI (codex-rs) 深度对照。';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://tidehyc.github.io'),

@@ -54,18 +54,18 @@ export function EvalPageView({ locale }: { locale: Locale }) {
         <MetricComparisonChart kpis={EVAL_KPIS} locale={locale} />
       </section>
 
-      {/* EDD v0 -> v4 Timeline */}
+      {/* EDD v0 -> v5 Timeline */}
       <section className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-bold text-[var(--text-primary)]">
             {isEn
-              ? 'Five-Generation EDD Evolution (v0 → v4)'
-              : '五代评测驱动演进路线（v0 → v4）'}
+              ? 'Six-Generation EDD Evolution (v0 → v5)'
+              : '六代评测驱动演进路线（v0 → v5）'}
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             {isEn
-              ? 'Complete ledger from deterministic offline baselines to production main-loop closure and anchor preservation.'
-              : '从确定性离线基线到生产级主链路闭环与锚点保留优化的完整账本。'}
+              ? 'Complete ledger from deterministic offline baselines to Harness hardening, Span-frozen compaction, and cross-session constraint sync.'
+              : '从确定性离线基线到 Harness 加固、Span 冻结压缩与跨会话约束同步的完整账本。'}
           </p>
         </div>
 

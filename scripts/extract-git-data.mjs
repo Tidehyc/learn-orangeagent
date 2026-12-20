@@ -16,6 +16,7 @@ const REPO_URL = 'https://github.com/Tidehyc/orangeagent';
 const LESSONS_CONFIG = [
   {
     id: 's01',
+    phase: 'foundation',
     layer: 'L1',
     title: '流式协议地基与确定性 VCR',
     commit: '0722a3d',
@@ -27,6 +28,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's02',
+    phase: 'foundation',
     layer: 'L1',
     title: 'ReAct 主循环、工具并发与 SteerQueue',
     commit: '1f864ff',
@@ -39,6 +41,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's03',
+    phase: 'foundation',
     layer: 'L1',
     title: '6+2 黄金工具集与防盲写守卫',
     commit: 'd098899',
@@ -51,6 +54,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's04',
+    phase: 'foundation',
     layer: 'L2',
     title: '树状 Append-only JSONL 会话与 CLI 闭环',
     commit: '5e115ce',
@@ -62,6 +66,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's05',
+    phase: 'foundation',
     layer: 'L3',
     title: 'Anthropic 原生流式、四断点缓存与角色路由',
     commit: '29033f3',
@@ -74,6 +79,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's06',
+    phase: 'foundation',
     layer: 'L2',
     title: '双池并发调度、SessionLane 与 flock',
     commit: '29f2712',
@@ -86,6 +92,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's07',
+    phase: 'foundation',
     layer: 'L2',
     title: 'SQLite WAL 派生索引与按需记忆检索',
     commit: '683bcab',
@@ -96,6 +103,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's08',
+    phase: 'foundation',
     layer: 'L3',
     title: '缓存优先上下文引擎、30KB 落盘与原子压缩',
     commit: 'f5fbc02',
@@ -108,6 +116,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's09',
+    phase: 'foundation',
     layer: 'L4',
     title: '零 unsafe 原生 OS 沙箱',
     commit: 'f8d8baf',
@@ -120,6 +129,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's10',
+    phase: 'foundation',
     layer: 'L4',
     title: '三态异步审批流与高危凭据守卫',
     commit: '097e68c',
@@ -130,6 +140,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's11',
+    phase: 'foundation',
     layer: 'L4',
     title: '内联流式 TUI 与 Shadow-Git 同步时光机',
     commit: 'a6be91e',
@@ -141,6 +152,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's12',
+    phase: 'foundation',
     layer: 'L5',
     title: '双模 Subagent、Worktree 隔离与 AskUser',
     commit: '233b656',
@@ -152,6 +164,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's13',
+    phase: 'foundation',
     layer: 'L5',
     title: '渐进扩展：Skills、Hooks、BM25 MCP 与 LSP',
     commit: '6b59a42',
@@ -164,6 +177,7 @@ const LESSONS_CONFIG = [
   },
   {
     id: 's14',
+    phase: 'foundation',
     layer: 'L5',
     title: 'Daemon 守护进程、ACP IDE 协议与 Doctor/Cron',
     commit: '8e6b456',
@@ -172,6 +186,62 @@ const LESSONS_CONFIG = [
       'crates/orangeagent-cli/src/cron.rs',
       'crates/orangeagent-cli/src/doctor.rs',
       'crates/orangeagent-spine/src/transport/acp.rs',
+    ],
+  },
+  {
+    id: 's15',
+    phase: 'evolution',
+    layer: 'L3',
+    title: '评测驱动加固与只读锚点恢复',
+    commit: '8490c91',
+    featuredFiles: [
+      'crates/orangeagent-context/src/compaction.rs',
+      'crates/orangeagent-harness/src/tools/edit.rs',
+      'crates/orangeagent-spine/src/memory_search.rs',
+      'crates/orangeagent-spine/src/pools.rs',
+      'crates/orangeagent-sandbox/src/guard.rs',
+    ],
+  },
+  {
+    id: 's16',
+    phase: 'evolution',
+    layer: 'L1',
+    title: '流式并发、韧性恢复、Fork 缓存共享与双轨记忆',
+    commit: 'b4e46dc',
+    featuredFiles: [
+      'crates/orangeagent-core/src/streaming_executor.rs',
+      'crates/orangeagent-harness/src/tools/compact.rs',
+      'crates/orangeagent-harness/src/tools/todo.rs',
+      'crates/orangeagent-spine/src/memory_dir.rs',
+      'crates/orangeagent-spine/src/tasks.rs',
+      'crates/orangeagent-harness/src/mcp/transport.rs',
+    ],
+  },
+  {
+    id: 's17',
+    phase: 'evolution',
+    layer: 'L5',
+    title: '全链路生产接线、多档沙箱与会话治理 CLI',
+    commit: '0519ee4',
+    featuredFiles: [
+      'crates/orangeagent-cli/src/approval_hook.rs',
+      'crates/orangeagent-cli/src/sessions_cmd.rs',
+      'crates/orangeagent-cli/src/subagent_bridge.rs',
+      'crates/orangeagent-harness/src/tools/worktree.rs',
+      'crates/orangeagent-sandbox/src/backend.rs',
+    ],
+  },
+  {
+    id: 's18',
+    phase: 'evolution',
+    layer: 'L3',
+    title: '上下文压缩 v5、冲突废止与跨会话约束同步',
+    commit: 'a916da3',
+    featuredFiles: [
+      'crates/orangeagent-context/src/compaction.rs',
+      'crates/orangeagent-core/src/span_recall.rs',
+      'crates/orangeagent-harness/src/tools/expand_span.rs',
+      'crates/orangeagent-spine/src/memory_dir.rs',
     ],
   },
 ];
@@ -314,6 +384,7 @@ function main() {
     manifestLessons.push({
       id: cfg.id,
       index: i + 1,
+      phase: cfg.phase,
       layer: cfg.layer,
       title: cfg.title,
       commit: fullCommit,

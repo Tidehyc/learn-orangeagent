@@ -1,5 +1,5 @@
 export interface EvalVersion {
-  version: 'v0' | 'v1' | 'v2' | 'v3' | 'v4';
+  version: 'v0' | 'v1' | 'v2' | 'v3' | 'v4' | 'v5';
   title: string;
   commits: string[];
   trigger: string;

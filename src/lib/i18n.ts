@@ -5,6 +5,7 @@ export interface UiDict {
   nav: {
     home: string;
     lessons: string;
+    evolution: string;
     timeline: string;
     layers: string;
     compare: string;
@@ -62,6 +63,35 @@ export interface UiDict {
     whyNotAlternatives: string;
     costAndMitigation: string;
   };
+  evolution: {
+    overviewBadge: string;
+    overviewTitle: string;
+    overviewSubtitle: string;
+    foundationVsEvolutionTitle: string;
+    enterTrack: string;
+    buildsOnLabel: string;
+    compareDiffBtn: string;
+    baselineTitle: string;
+    painPointsTitle: string;
+    tabs: {
+      upgrades: string;
+      source: string;
+      verification: string;
+    };
+    triggerLabel: string;
+    mechanismLabel: string;
+    pitfallLabel: string;
+    metricsTitle: string;
+    invariantsTitle: string;
+    decisionsTitle: string;
+    prev: string;
+    next: string;
+    sidebarTitle: string;
+    backToOverview: string;
+    backToFoundation: string;
+    sidebarDrawerLabel: (slug: string) => string;
+    lessonBacklinkTitle: string;
+  };
   footer: {
     tagline: string;
     repoNote: string;
@@ -73,6 +103,7 @@ const ZH_DICT: UiDict = {
   nav: {
     home: '首页',
     lessons: '课程',
+    evolution: '演进',
     timeline: '时间线',
     layers: '分层架构',
     compare: '源码对比',
@@ -130,8 +161,38 @@ const ZH_DICT: UiDict = {
     whyNotAlternatives: '为什么放弃替代方案：',
     costAndMitigation: '代价与兜底：',
   },
+  evolution: {
+    overviewBadge: 'Harness 生产演进（1 → N）',
+    overviewTitle: 'Agent Harness 演进模块',
+    overviewSubtitle:
+      '原 s01–s13 讲清了如何从 0 到 1 搭出能跑的 Coding Agent；本模块按 Harness 组成粒度（e01–e06）拆解它进入真实长程任务后撞上了哪些暗礁，以及每个子系统如何进化到生产级扛打状态。',
+    foundationVsEvolutionTitle: '从 0→1 地基到 1→N 生产演进',
+    enterTrack: '进入演进拆解',
+    buildsOnLabel: '承接基线：',
+    compareDiffBtn: '对比基线源码 Diff',
+    baselineTitle: '0→1 基线做法（Before）',
+    painPointsTitle: '真实长程任务下的生产暗礁',
+    tabs: {
+      upgrades: 'Upgrades · 演进机制',
+      source: 'Source · 最新源码',
+      verification: 'Verification · 实测与取舍',
+    },
+    triggerLabel: '驱动暗礁：',
+    mechanismLabel: '升级机制：',
+    pitfallLabel: '工程防坑：',
+    metricsTitle: 'Before → After 量化实测对比',
+    invariantsTitle: '关键边界与安全不变量',
+    decisionsTitle: '演进架构取舍（Design Decisions）',
+    prev: '上一演进子系统',
+    next: '下一演进子系统',
+    sidebarTitle: 'Harness 演进目录',
+    backToOverview: '演进总览（e01–e06）',
+    backToFoundation: '返回 0→1 基础课（s01–s13）',
+    sidebarDrawerLabel: (slug) => `Harness 演进目录（${slug} / 6 篇）`,
+    lessonBacklinkTitle: '该模块的后续生产演进',
+  },
   footer: {
-    tagline: '纯 Rust 构建生产级 Coding Agent 的 13 课交互式源码教程',
+    tagline: '纯 Rust 构建生产级 Coding Agent 的 13 课教程与 6 大 Harness 演进拆解',
     repoNote: '静态导出站点 · 所有源码与评测数据均源自 Tidehyc/orangeagent 真实 Git 历史',
   },
 };
@@ -141,6 +202,7 @@ const EN_DICT: UiDict = {
   nav: {
     home: 'Home',
     lessons: 'Lessons',
+    evolution: 'Evolution',
     timeline: 'Timeline',
     layers: 'Layers',
     compare: 'Compare',
@@ -198,8 +260,38 @@ const EN_DICT: UiDict = {
     whyNotAlternatives: 'Why Not Alternatives:',
     costAndMitigation: 'Cost & Mitigation: ',
   },
+  evolution: {
+    overviewBadge: 'Harness Production Evolution (1 → N)',
+    overviewTitle: 'Agent Harness Evolution',
+    overviewSubtitle:
+      'Lessons s01–s13 cover building a Coding Agent from 0 to 1. Organized by Harness subsystem (e01–e06), this module dissects the production failure modes encountered in long-horizon tasks and how each component hardened to survive them.',
+    foundationVsEvolutionTitle: 'From 0→1 Foundation to 1→N Hardening',
+    enterTrack: 'Explore Evolution',
+    buildsOnLabel: 'Builds on:',
+    compareDiffBtn: 'Compare Baseline Diff',
+    baselineTitle: '0→1 Baseline Approach (Before)',
+    painPointsTitle: 'Production Failure Modes',
+    tabs: {
+      upgrades: 'Upgrades · Mechanisms',
+      source: 'Source · Latest Code',
+      verification: 'Verification · Metrics & Trade-offs',
+    },
+    triggerLabel: 'Failure Trigger: ',
+    mechanismLabel: 'Upgrade Mechanism: ',
+    pitfallLabel: 'Engineering Pitfall: ',
+    metricsTitle: 'Measured Before → After Impact',
+    invariantsTitle: 'Critical Boundaries & Invariants',
+    decisionsTitle: 'Evolution Design Decisions',
+    prev: 'Previous Subsystem',
+    next: 'Next Subsystem',
+    sidebarTitle: 'Harness Evolution',
+    backToOverview: 'Evolution Overview (e01–e06)',
+    backToFoundation: 'Back to 0→1 Lessons (s01–s13)',
+    sidebarDrawerLabel: (slug) => `Harness Evolution (${slug} / 6 tracks)`,
+    lessonBacklinkTitle: 'Production Evolution of This Module',
+  },
   footer: {
-    tagline: '13 interactive lessons on building a production Coding Agent in pure Rust',
+    tagline: '13 foundation lessons and 6 Harness evolution tracks in pure Rust',
     repoNote: 'Static export · All code snapshots and metrics come from Tidehyc/orangeagent',
   },
 };

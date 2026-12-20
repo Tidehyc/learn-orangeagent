@@ -4,18 +4,19 @@ import path from 'node:path';
 import manifest from '@/data/generated/manifest.json';
 
 describe('generated git manifest & snapshots', () => {
-  it('contains 14 lessons s01..s14 with strictly increasing Rust LOC', () => {
-    expect(manifest.lessons).toHaveLength(14);
+  it('contains 18 lessons s01..s18 with strictly increasing Rust LOC and phase tags', () => {
+    expect(manifest.lessons).toHaveLength(18);
     let prevLoc = 0;
     manifest.lessons.forEach((lesson, idx) => {
       const expectedId = `s${String(idx + 1).padStart(2, '0')}`;
       expect(lesson.id).toBe(expectedId);
+      expect(lesson.phase).toBe(idx < 14 ? 'foundation' : 'evolution');
       expect(lesson.rustLoc).toBeGreaterThan(prevLoc);
       prevLoc = lesson.rustLoc;
     });
   });
 
-  it('has valid snapshot JSON files for all 14 lessons containing every featuredFile', () => {
+  it('has valid snapshot JSON files for all 18 lessons containing every featuredFile', () => {
     for (const lesson of manifest.lessons) {
       const snapPath = path.join(
         process.cwd(),

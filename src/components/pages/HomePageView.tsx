@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { ArrowRight, Flame, GitCompare, Layers, Terminal } from 'lucide-react';
+import { ArrowRight, Flame, GitCompare, Layers, Sparkles, Terminal } from 'lucide-react';
 import { getLayers, getLayerMeta, getLearningStages } from '@/lib/layers';
 import type { Locale } from '@/lib/i18n';
 import { LESSON_S01 as LESSON_S01_ZH } from '@/content/zh/lessons/s01';
 import { LESSON_S01 as LESSON_S01_EN } from '@/content/en/lessons/s01';
+import { EVOLUTIONS_ZH } from '@/content/zh/evolutions';
+import { EVOLUTIONS_EN } from '@/content/en/evolutions';
 import { ExecutionSimulator } from '@/components/stepper/ExecutionSimulator';
 
 export function HomePageView({ locale }: { locale: Locale }) {
@@ -12,6 +14,7 @@ export function HomePageView({ locale }: { locale: Locale }) {
   const layers = getLayers(locale);
   const stages = getLearningStages(locale);
   const lessonS01 = isEn ? LESSON_S01_EN : LESSON_S01_ZH;
+  const evolutions = isEn ? EVOLUTIONS_EN : EVOLUTIONS_ZH;
 
   const loopSteps = isEn
     ? [
@@ -29,14 +32,14 @@ export function HomePageView({ locale }: { locale: Locale }) {
 
   const badges = isEn
     ? [
-        '12.74 MB Single Binary',
-        '8.64 ms Cold Start P50',
+        '13.88 MB Single Binary',
+        '6.94 ms Cold Start P50',
         '#! [forbid(unsafe_code)]'.replace('! [', '!['),
         'SWE-bench 46% (23/50)',
       ]
     : [
-        '12.74 MB 单二进制',
-        '8.64 ms 冷启动 P50',
+        '13.88 MB 单二进制',
+        '6.94 ms 冷启动 P50',
         '#! [forbid(unsafe_code)]'.replace('! [', '!['),
         'SWE-bench 46% (23/50)',
       ];
@@ -50,8 +53,8 @@ export function HomePageView({ locale }: { locale: Locale }) {
             <Flame className="h-3.5 w-3.5" />
             <span>
               {isEn
-                ? 'All 13 lessons (s01–s13) & 14 Git milestone snapshots up to 2026-12-02 ready'
-                : '全 13 课（s01–s13）与截至 2026-12-02 的 14 个 Git 里程碑源码对比已就绪'}
+                ? '13 lessons (s01–s13) + 6 Harness evolutions (e01–e06) · 18 Git milestones up to 2026-12-20'
+                : '13 课（s01–s13）+ 6 大 Harness 演进（e01–e06）· 截至 2026-12-20 共 18 个 Git 里程碑'}
             </span>
           </div>
 
@@ -224,6 +227,72 @@ export function HomePageView({ locale }: { locale: Locale }) {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Harness Production Evolution (6 Subsystems) */}
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-orange-700 dark:text-orange-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{isEn ? '1 → N PRODUCTION HARDENING' : '1 → N 生产级演进'}</span>
+            </div>
+            <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+              {isEn
+                ? 'Harness Production Evolution (6 Subsystems)'
+                : 'Harness 生产演进（6 大组成子系统）'}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {isEn
+                ? 'Organized by Agent Harness component granularity—dissecting real failure modes and verified upgrades beyond the 0→1 baseline.'
+                : '按 Agent Harness 组成粒度拆解 0→1 之后的真实生产暗礁与工程升级：从流式并发、防死循环到 Span 冻结压缩与双轨记忆。'}
+            </p>
+          </div>
+          <Link
+            href={`${prefix}/evolution/`}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 hover:underline dark:text-orange-400"
+          >
+            <span>{isEn ? 'View Evolution Overview' : '查看演进总览'}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {evolutions.map((track) => {
+            const layer = getLayerMeta(track.layer, locale);
+            return (
+              <Link key={track.id} href={`${prefix}/evolution/${track.id}/`}>
+                <div className="flex h-full flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 transition-colors hover:border-orange-500/60">
+                  <div>
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-mono text-sm font-bold text-orange-700 dark:text-orange-400">
+                        {track.id}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[13px] font-medium ${layer.badgeClasses}`}
+                      >
+                        <Layers className="h-3 w-3" />
+                        {layer.shortTitle}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
+                      {track.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-6 text-[var(--text-secondary)]">
+                      {track.tagline}
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3 font-mono text-[12px]">
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {track.headlineMetric}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-orange-500" />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

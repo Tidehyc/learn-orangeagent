@@ -65,12 +65,14 @@ export function CompareClient({ locale = 'zh' }: { locale?: Locale }) {
     searchParams.get('to') ?? searchParams.get('b'),
     's02',
   );
+  const initialFile = searchParams.get('file') ?? '';
 
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(initialTo);
+  const [requestedFile, setRequestedFile] = useState(initialFile);
   const [viewMode, setViewMode] = useState<'unified' | 'split'>('unified');
   const [onlyChanged, setOnlyChanged] = useState(true);
-  const [selectedFile, setSelectedFile] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<string>(initialFile);
   const [snapshots, setSnapshots] = useState<Record<string, SnapshotPayload>>({});
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -82,6 +84,11 @@ export function CompareClient({ locale = 'zh' }: { locale?: Locale }) {
     setToId(
       safeMilestone(searchParams.get('to') ?? searchParams.get('b'), 's02'),
     );
+    const urlFile = searchParams.get('file') ?? '';
+    setRequestedFile(urlFile);
+    if (urlFile) {
+      setSelectedFile(urlFile);
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -143,6 +150,7 @@ export function CompareClient({ locale = 'zh' }: { locale?: Locale }) {
   const updateRoute = (nextFrom: string, nextTo: string) => {
     setFromId(nextFrom);
     setToId(nextTo);
+    setRequestedFile('');
     router.replace(`/${locale}/compare/?from=${nextFrom}&to=${nextTo}`, { scroll: false });
   };
 
@@ -184,12 +192,25 @@ export function CompareClient({ locale = 'zh' }: { locale?: Locale }) {
       setSelectedFile('');
       return;
     }
+    if (requestedFile) {
+      const matched = fileEntries.find((f) => f.path === requestedFile);
+      if (matched) {
+        if (matched.status === 'unchanged' && onlyChanged) {
+          setOnlyChanged(false);
+        }
+        if (selectedFile !== matched.path) {
+          setSelectedFile(matched.path);
+        }
+        setRequestedFile('');
+        return;
+      }
+    }
     const pool = visibleFiles.length > 0 ? visibleFiles : fileEntries;
     const stillValid = pool.some((f) => f.path === selectedFile);
     if (!stillValid) {
       setSelectedFile(pool[0].path);
     }
-  }, [fileEntries, visibleFiles, selectedFile]);
+  }, [fileEntries, visibleFiles, selectedFile, requestedFile, onlyChanged]);
 
   const diffResult = useMemo(() => {
     if (!bothLoaded || !selectedFile) return null;

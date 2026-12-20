@@ -13,7 +13,10 @@ export function Footer({ locale = 'zh' }: { locale?: Locale }) {
           </p>
           <p className="mt-1 text-[13px]">{dict.footer.repoNote}</p>
         </div>
-        <div className="flex items-center gap-4 text-[13px]">
+        <div className="flex flex-wrap items-center gap-4 text-[13px]">
+          <Link href={`${prefix}/evolution/`} className="hover:text-orange-500">
+            Evolution
+          </Link>
           <Link href={`${prefix}/timeline/`} className="hover:text-orange-500">
             Timeline
           </Link>

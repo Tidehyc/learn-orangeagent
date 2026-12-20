@@ -18,6 +18,12 @@ function getNavLinks(locale: Locale) {
       sub: 'Lessons',
       match: `${prefix}/lessons/`,
     },
+    {
+      href: `${prefix}/evolution/`,
+      label: dict.nav.evolution,
+      sub: 'Evolution',
+      match: `${prefix}/evolution/`,
+    },
     { href: `${prefix}/timeline/`, label: dict.nav.timeline, sub: 'Timeline' },
     { href: `${prefix}/layers/`, label: dict.nav.layers, sub: 'Layers' },
     { href: `${prefix}/compare/`, label: dict.nav.compare, sub: 'Compare' },

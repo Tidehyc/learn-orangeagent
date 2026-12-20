@@ -128,4 +128,40 @@ test.describe('Static export under /learn-orangeagent/', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('evolution module overview, detail tabs, compare ?file= deep-link, and lesson backlink work', async ({ page }) => {
+    const errors = trackRuntimeErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.goto('/learn-orangeagent/zh/evolution/');
+    await expect(page.locator('main')).toContainText('Agent Harness 演进模块');
+    await page.locator('a[href*="/zh/evolution/e03/"]').first().click();
+    await page.waitForURL('**/learn-orangeagent/zh/evolution/e03/');
+
+    await expect(page.getByText('Step 1 /')).toBeVisible();
+    await page.getByRole('button', { name: 'Next step' }).click();
+    await expect(page.getByText('Step 2 /')).toBeVisible();
+
+    await page.getByRole('button', { name: /Source/ }).click();
+    await expect(page.locator('main')).toContainText('compaction.rs');
+
+    await page.getByRole('button', { name: /Verification/ }).click();
+    await expect(page.locator('main')).toContainText('100.0%');
+
+    await page.locator('main a[href*="/zh/compare/"]').first().click();
+    await page.waitForURL('**/learn-orangeagent/zh/compare/**');
+    expect(page.url()).toContain('from=s08');
+    expect(page.url()).toContain('to=s18');
+    await expect(page.locator('main')).not.toContainText('快照加载失败');
+    await expect(page.locator('main')).toContainText('crates/orangeagent-context/src/compaction.rs');
+
+    await page.goto('/learn-orangeagent/en/evolution/e03/');
+    await expect(page.locator('main')).toContainText('Prompt Cache & Context Compaction');
+
+    await page.goto('/learn-orangeagent/zh/lessons/s07/');
+    await expect(page.locator('main')).toContainText('该模块的后续生产演进');
+    await expect(page.locator('main a[href*="/zh/evolution/e03/"]')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });

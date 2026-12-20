@@ -63,6 +63,18 @@ export const EVAL_VERSIONS: EvalVersion[] = [
     ],
     outcome: 'Read-only anchor recovery lifted SWE-bench high-pressure resume pass rate from 39% to 70% (-51.1% input tokens).',
   },
+  {
+    version: 'v5',
+    title: 'Harness Hardening, Span-Frozen Compaction & Cross-Session Sync',
+    commits: ['6e2b7f2', '4cac856', 'b79fa12', '6349d58', 'a916da3'],
+    trigger: 'Eliminated multi-round compaction decay, extreme PTL tail-group dead ends, and cross-session constraint loss, alongside streaming concurrency, resilience failover, Fork cache sharing, and dual-track memory.',
+    changes: [
+      'Shipped StreamingToolExecutor, 429/529 backoff & fallback, 45s shell stall watchdog, SubagentMode::Fork, and 4 SandboxProfiles',
+      'Landed Context Compaction v5: DCP prune/focus, Span freezing, StickyConstraintLedger auto-superseding, read-only expand_span via SpanRecallSink, and L0–L4 overflow ladder',
+      'Synced durable Sticky constraints post-turn to .orangeagent/memory/sticky-constraints.md across CLI, Daemon, and TUI',
+    ],
+    outcome: '3-round constraint survival jumped from 60.0%–65.0% to 100.0% (40/40, 0% decay) with -52.4% ~ -53.4% summarizer input tokens; 1 MB single-group read dehydrated to 798 tokens (82.40 ms); Release binary 13.88 MB, P50 cold start 6.94 ms, and 89.0% prompt cache hit rate (-73.2% cost).',
+  },
 ];
 
 export const EVAL_KPIS: EvalKpi[] = [
@@ -139,6 +151,31 @@ export const EVAL_KPIS: EvalKpi[] = [
     deltaText: '+62.5 pp (only 22.9% rewrite rate, CJK R@5 100%)',
     commitRef: 'f8386fa',
   },
+  {
+    id: 'compaction-multi-round-decay',
+    label: '3-Round Compaction Constraint Survival',
+    benchmark: 'compaction_constraints_probe (12 cases / 40 rules)',
+    beforeLabel: 'v4 Flat re-compaction (60.0%)',
+    beforeValue: 60.0,
+    afterLabel: 'v5 Span Freeze + Sticky Ledger (100.0%)',
+    afterValue: 100.0,
+    unit: '%',
+    deltaText: '+40.0 pp (0% decay · 0 frozen span rewrites)',
+    commitRef: 'b79fa12',
+  },
+  {
+    id: 'compaction-summarizer-tokens',
+    label: '3-Round Cumulative Summarizer Input Tokens',
+    benchmark: 'compaction_constraints_probe + 1MB L3 dehydration',
+    beforeLabel: 'v4 Flat re-compaction (16,984 tokens)',
+    beforeValue: 16984,
+    afterLabel: 'v5 Span Freezing (7,921 tokens)',
+    afterValue: 7921,
+    unit: 'tokens',
+    deltaText: '-53.4% (1MB read also dehydrates via L3 to 798 tokens)',
+    lowerIsBetter: true,
+    commitRef: 'b79fa12',
+  },
 ];
 
 export const AGENT_MATRIX: AgentMatrixRow[] = [
@@ -149,7 +186,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Single Rust binary',
     openCode: 'TypeScript / Go',
     claudeCode: 'TypeScript (Node/Bun)',
-    orangeAgent: 'Pure Rust single binary (12.74 MB, cold start P50 8.64 ms)',
+    orangeAgent: 'Pure Rust single binary (13.88 MB, cold start P50 6.94 ms)',
   },
   {
     dimension: 'Tool Surface Design',
@@ -158,7 +195,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Streamlined tools + apply_patch',
     openCode: 'Files + Search + built-in LSP',
     claudeCode: '15+ specialized tools + Task + MCP',
-    orangeAgent: '6+2 golden tools (16-way concurrent 18.51ms + blind-write guard + optional LSP)',
+    orangeAgent: '14 built-in tools (per-args concurrency + streaming dispatch + blind-write guard + LSP)',
   },
   {
     dimension: 'Concurrency & Scheduling',
@@ -167,7 +204,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'SQ/EQ async Actor protocol',
     openCode: 'Multi-session HTTP/SSE Server',
     claudeCode: 'Serial main session + concurrent subagents',
-    orangeAgent: 'SessionLane + OriginPools(6+2+2) + 122.30ms process-tree cleanup',
+    orangeAgent: 'StreamingToolExecutor + SessionLane + Elastic(6+2+2) + 45s shell watchdog',
   },
   {
     dimension: 'Context & Caching',
@@ -176,7 +213,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Response compaction + prompt_cache_key',
     openCode: 'Session summary compaction',
     claudeCode: 'Static prefix + auto-Compact',
-    orangeAgent: '4-breakpoint CachePlan (88.4%–88.5% hit) + 30KB disk spill + 75% atomic compaction',
+    orangeAgent: 'Dynamic boundary (89.0% hit) + Span freezing + auto-superseded Sticky + L0–L4 ladder',
   },
   {
     dimension: 'Session & Time-Travel',
@@ -185,7 +222,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Local Rollout log',
     openCode: 'SQLite database',
     claudeCode: 'JSONL + Checkpoint rollback',
-    orangeAgent: 'Tree JSONL source of truth + SQLite FTS5 + Shadow-Git (239ms for 10k files)',
+    orangeAgent: 'Tree JSONL + SQLite FTS5 + dual-track memory/ + Shadow-Git (239ms for 10k files)',
   },
   {
     dimension: 'Sandbox & Execution Safety',
@@ -194,7 +231,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Native Rust Landlock/Seatbelt',
     openCode: 'Permission rule confirmation',
     claudeCode: 'Permission rules + OS Sandbox',
-    orangeAgent: 'Zero-unsafe dual-profile kernel sandbox (130/130 zero escapes, AgentDojo 0%)',
+    orangeAgent: 'Zero-unsafe 4-profile kernel sandbox + headless Fail-Closed + Hook invariants (130/130)',
   },
   {
     dimension: 'Subagents & Isolation',
@@ -203,7 +240,7 @@ export const AGENT_MATRIX: AgentMatrixRow[] = [
     codex: 'Controlled child-Session delegation',
     openCode: 'Plan/Build switching',
     claudeCode: 'Sync parallel wait + isolated context',
-    orangeAgent: 'ReadOnly/Write dual-mode + temporary git worktree isolation',
+    orangeAgent: 'ReadOnly/Write/Fork cache sharing + approval bubbling + lease-locked Worktree',
   },
 ];
 
@@ -257,7 +294,7 @@ export const TRADE_OFFS: TradeOffItem[] = [
   {
     id: 'to-6',
     title: 'Why adopt SKILL.md + Hooks + lazy-loaded MCP instead of an embedded V8/JS plugin engine?',
-    decision: 'Extend via zero-runtime-overhead open standards, preserving a 12.74 MB single binary and 8.64 ms (P50) cold start.',
+    decision: 'Extend via zero-runtime-overhead open standards, preserving a 13.88 MB single binary and 6.94 ms (P50) cold start.',
     whyNotAlternatives: [
       'Embedding V8/Deno Core in Rust to run TS plugins bloats the single binary to 80MB+ and noticeably slows down builds and cold starts.',
     ],

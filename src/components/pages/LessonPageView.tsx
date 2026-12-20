@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import manifest from '@/data/generated/manifest.json';
 import {
   LESSONS_ZH,
@@ -14,6 +14,8 @@ import {
   getAdjacentLessons as getAdjacentEn,
   getLessonBySlug as getLessonEn,
 } from '@/content/en/lessons';
+import { getEvolutionsForLesson as getEvolutionsForLessonZh } from '@/content/zh/evolutions';
+import { getEvolutionsForLesson as getEvolutionsForLessonEn } from '@/content/en/evolutions';
 import { getDict, type Locale } from '@/lib/i18n';
 import { getLayerMeta } from '@/lib/layers';
 import { highlightCode } from '@/lib/shiki';
@@ -97,6 +99,10 @@ export async function LessonPageView({
   const { prev, next } =
     locale === 'en' ? getAdjacentEn(slug) : getAdjacentZh(slug);
   const availableSlugs = lessons.map((l) => l.id);
+  const relatedEvolutions =
+    locale === 'en'
+      ? getEvolutionsForLessonEn(slug)
+      : getEvolutionsForLessonZh(slug);
 
   return (
     <div className="flex min-h-[calc(100vh-3.5rem)] flex-col lg:flex-row">
@@ -134,6 +140,30 @@ export async function LessonPageView({
             codexSnippetHtml={codexSnippetHtml}
             locale={locale}
           />
+
+          {relatedEvolutions.length > 0 && (
+            <section className="rounded-2xl border border-orange-500/25 bg-orange-500/5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <Sparkles className="h-4 w-4 text-orange-500" />
+                  <span>{dict.evolution.lessonBacklinkTitle}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {relatedEvolutions.map((evo) => (
+                    <Link
+                      key={evo.id}
+                      href={`/${locale}/evolution/${evo.id}/`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/35 bg-[var(--bg-secondary)] px-3 py-1.5 text-[13px] font-medium text-orange-700 hover:border-orange-500 dark:text-orange-400"
+                    >
+                      <span className="font-mono font-bold">{evo.id}</span>
+                      <span>{evo.title}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Prev / Next navigation */}
           <nav className="flex flex-col gap-3 border-t border-[var(--border-color)] pt-6 sm:flex-row sm:justify-between">

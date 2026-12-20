@@ -1,8 +1,18 @@
 import Link from 'next/link';
-import { ArrowRight, GitCommit, GitCompare } from 'lucide-react';
+import { ArrowRight, GitCommit, GitCompare, Sparkles } from 'lucide-react';
 import manifest from '@/data/generated/manifest.json';
 import { getLearningStages, getLayerMeta, type LayerId } from '@/lib/layers';
 import type { Locale } from '@/lib/i18n';
+import { EVOLUTIONS_ZH } from '@/content/zh/evolutions';
+import { EVOLUTIONS_EN } from '@/content/en/evolutions';
+import type { EvolutionId } from '@/types/evolution';
+
+const MILESTONE_TO_EVOLUTIONS: Record<string, EvolutionId[]> = {
+  s15: ['e01', 'e02', 'e03', 'e04'],
+  s16: ['e01', 'e02', 'e03', 'e04', 'e05', 'e06'],
+  s17: ['e02', 'e05', 'e06'],
+  s18: ['e03', 'e04'],
+};
 
 export function TimelinePageView({ locale }: { locale: Locale }) {
   const isEn = locale === 'en';
@@ -17,19 +27,24 @@ export function TimelinePageView({ locale }: { locale: Locale }) {
   }
 
   const maxLoc = Math.max(...manifest.lessons.map((l) => l.rustLoc), 1);
+  const evolutions = isEn ? EVOLUTIONS_EN : EVOLUTIONS_ZH;
+  const evolutionMap = new Map(evolutions.map((e) => [e.id, e]));
+  const latestLoc = manifest.lessons[manifest.lessons.length - 1]?.rustLoc ?? 65223;
+  const latestDate = manifest.lessons[manifest.lessons.length - 1]?.commitDate ?? '2026-12-20';
+  const totalCount = manifest.lessons.length;
 
   return (
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
           {isEn
-            ? 'Git Evolution Timeline (14 Real Milestones up to 2026-12-02)'
-            : 'Git 演进时间线（截至 2026-12-02 的 14 个真实里程碑）'}
+            ? `Git Evolution Timeline (${totalCount} Real Milestones up to ${latestDate})`
+            : `Git 演进时间线（截至 ${latestDate} 的 ${totalCount} 个真实里程碑）`}
         </h1>
         <p className="text-base text-[var(--text-secondary)]">
           {isEn
-            ? 'Trace OrangeAgent’s growth in real commit order—from day-1 streaming foundations (1,934 LOC) to full Daemon & ACP support (41,589 LOC).'
-            : '从首日流式协议地基（1,934 LOC）到完整 Daemon / ACP 守护（41,589 LOC），按真实 Git 提交顺序回溯 OrangeAgent 的生长轨迹。'}
+            ? `Trace OrangeAgent’s growth in real commit order—from day-1 streaming foundations (1,934 LOC) to full Harness hardening & Span-frozen compaction (${latestLoc.toLocaleString()} LOC).`
+            : `从首日流式协议地基（1,934 LOC）到全链路 Harness 加固与 Span 冻结压缩（${latestLoc.toLocaleString()} LOC），按真实 Git 提交顺序回溯 OrangeAgent 的生长轨迹。`}
         </p>
       </header>
 
@@ -57,6 +72,12 @@ export function TimelinePageView({ locale }: { locale: Locale }) {
                     >
                       {layer.shortTitle}
                     </span>
+                    {m.phase === 'evolution' && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/10 px-2 py-0.5 text-[12px] font-semibold text-orange-700 dark:text-orange-400">
+                        <Sparkles className="h-3 w-3" />
+                        {isEn ? 'Evolution' : '生产演进'}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1 font-mono text-[13px] text-[var(--text-secondary)]">
                       <GitCommit className="h-3.5 w-3.5" />
                       {m.commitShort} · {m.commitDate}
@@ -117,6 +138,23 @@ export function TimelinePageView({ locale }: { locale: Locale }) {
                         </span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
+                    ) : MILESTONE_TO_EVOLUTIONS[m.id] ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {MILESTONE_TO_EVOLUTIONS[m.id].map((evoId) => {
+                          const evo = evolutionMap.get(evoId);
+                          return (
+                            <Link
+                              key={evoId}
+                              href={`${prefix}/evolution/${evoId}/`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-orange-500/10 px-2.5 py-1.5 text-[12px] font-semibold text-orange-700 hover:bg-orange-500/20 dark:text-orange-400"
+                            >
+                              <span className="font-mono">{evoId}</span>
+                              {evo && <span className="hidden sm:inline">· {evo.title}</span>}
+                              <ArrowRight className="h-3 w-3" />
+                            </Link>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)]">
                         {isEn

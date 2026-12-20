@@ -1,13 +1,16 @@
 import Link from 'next/link';
-import { ArrowRight, Box, Layers } from 'lucide-react';
+import { ArrowRight, Box, Layers, Sparkles } from 'lucide-react';
 import { getLayers, getLearningStages } from '@/lib/layers';
 import type { Locale } from '@/lib/i18n';
+import { EVOLUTIONS_ZH } from '@/content/zh/evolutions';
+import { EVOLUTIONS_EN } from '@/content/en/evolutions';
 
 export function LayersPageView({ locale }: { locale: Locale }) {
   const isEn = locale === 'en';
   const prefix = `/${locale}`;
   const layers = getLayers(locale);
   const allItems = getLearningStages(locale).flatMap((s) => s.items);
+  const allEvolutions = isEn ? EVOLUTIONS_EN : EVOLUTIONS_ZH;
 
   return (
     <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-8">
@@ -27,6 +30,7 @@ export function LayersPageView({ locale }: { locale: Locale }) {
       <div className="space-y-6">
         {layers.map((layer) => {
           const layerLessons = allItems.filter((item) => item.layer === layer.id);
+          const layerEvolutions = allEvolutions.filter((evo) => evo.layer === layer.id);
           return (
             <section
               key={layer.id}
@@ -82,6 +86,26 @@ export function LayersPageView({ locale }: { locale: Locale }) {
                   </Link>
                 ))}
               </div>
+
+              {layerEvolutions.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-color)] pt-4">
+                  <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)]">
+                    <Sparkles className="h-3.5 w-3.5 text-orange-500" />
+                    <span>{isEn ? 'Harness Evolution:' : '生产演进：'}</span>
+                  </span>
+                  {layerEvolutions.map((evo) => (
+                    <Link
+                      key={evo.id}
+                      href={`${prefix}/evolution/${evo.id}/`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/30 bg-orange-500/5 px-3 py-1 text-[13px] font-medium text-orange-700 hover:border-orange-500 dark:text-orange-400"
+                    >
+                      <span className="font-mono font-bold">{evo.id}</span>
+                      <span>{evo.title}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}

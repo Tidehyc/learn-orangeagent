@@ -13,11 +13,11 @@ export function ComparePageView({ locale }: { locale: Locale }) {
         <p className="text-base text-[var(--text-secondary)]">
           {isEn ? (
             <>
-              Inspect line-by-line Rust code evolution across OrangeAgent&apos;s 14 real Git milestones (<code>s01</code>–<code>s14</code>) in Unified or Split view.
+              Inspect line-by-line Rust code evolution across OrangeAgent&apos;s 18 real Git milestones (<code>s01</code>–<code>s18</code>) in Unified or Split view.
             </>
           ) : (
             <>
-              基于 OrangeAgent 真实 14 个 Git 里程碑（<code>s01</code>–<code>s14</code>）源码快照，支持 Unified / Split 视图逐行查看 Rust 代码演进。
+              基于 OrangeAgent 真实 18 个 Git 里程碑（<code>s01</code>–<code>s18</code>）源码快照，支持 Unified / Split 视图逐行查看 Rust 代码演进。
             </>
           )}
         </p>

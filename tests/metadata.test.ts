@@ -23,7 +23,8 @@ describe('SEO, favicon, and OpenGraph assets', () => {
     const layoutPath = path.join(ROOT, 'src/app/layout.tsx');
     const source = fs.readFileSync(layoutPath, 'utf8');
     expect(source).toContain('13 课');
-    expect(source).toContain('14 个真实 Git Commit');
+    expect(source).toContain('6 大 Harness');
+    expect(source).toContain('18 个真实 Git Commit');
     expect(source).not.toContain('14 课真实 Git Commit');
     expect(source).toContain('openGraph');
     expect(source).toContain('twitter');
