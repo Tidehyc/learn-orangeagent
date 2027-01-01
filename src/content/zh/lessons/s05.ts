@@ -6,19 +6,30 @@ export const LESSON_S05: LessonContent = {
   layer: 'L3',
   milestoneId: 's05',
   title: 'Prompt Cache',
-  subtitle: '四断点滚动缓存与静态前缀 FNV-1a 校验：不改前文一个字节，才能把长对话输入成本打下来',
-  motto: 'Cache hits are engineered, not hoped for — 锁死静态前缀、追加动态尾注，才是缓存命中的全部秘密。',
+  subtitle: '四断点滚动缓存、动态边界隔离、FNV-1a 前缀守卫与会话级缓存键：不改静态前缀一个字节，并配分层定价与角色路由',
+  motto: 'Cache hits are engineered, not hoped for — 锁死静态前缀、隔离动态边界，才是缓存命中的全部秘密。',
   oneLineInsight:
-    'Prompt Cache 严格按前缀字节匹配：系统提示词里哪怕插入一个变化的时间戳或打乱工具定义顺序，整段缓存都会从断点处全部失效；把不变的 tools + system 锁死在头部，把动态状态放到用户消息末尾的轻量尾注里，再放上 4 个滚动断点，缓存命中率就能稳定维持在 90% 以上。',
-  keySymbols: ['CachePlan', 'CacheBreakpointSlot', 'CacheTtl', 'StaticPrefixSpec', 'PrefixFingerprint'],
+    'Prompt Cache 严格按前缀字节匹配：把不变的 tools + 静态 system 锁在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 之前，把易变上下文隔离在边界之后或用户消息尾注里，Anthropic 侧配合 4 断点 CachePlan（可选 --cache-ttl-1h），OpenAI Responses 侧注入会话级 prompt_cache_key，就能为高缓存命中率提供字节级前缀稳定性保障（真实 API 命中率【待真API测】；离线合成 12 轮公式核验为 89.0%）。',
+  keySymbols: [
+    'CachePlan',
+    'CacheTtl',
+    'SYSTEM_PROMPT_DYNAMIC_BOUNDARY',
+    'StaticPrefixSpec',
+    'PrefixGuard',
+    'AgentEvent::PrefixDrifted',
+    'PricingCatalog',
+    'RoleModelProfile',
+  ],
   coreSkeleton: `// Anthropic Messages API 最多支持 4 个显式 cache_control 断点：
-// 1. ToolsEnd   2. SystemEnd   3. HistoryPenultimate   4. HistoryLatest
-let plan = CachePlan::for_anthropic(has_tools, has_system, &cacheable_indices, CacheTtl::Ephemeral5m);
+// 1. ToolsEnd   2. SystemEnd（仅边界前静态块）   3. HistoryPenultimate   4. HistoryLatest
+let plan = CachePlan::for_anthropic(has_tools, has_static_system, &cacheable_indices, cache_ttl);
 
-// 每轮发送前校验 (system, tools) 的 FNV-1a 指纹，一旦漂移立即告警
+// 每轮发送前校验静态前缀 (static_part, tools) 的 FNV-1a 指纹，漂移时去重发射 PrefixDrifted
 match prefix_guard.verify(system_prompt.as_deref(), &tools) {
     PrefixCheck::Pinned(_) | PrefixCheck::Stable(_) => send_with_cache(plan),
-    PrefixCheck::Drifted { .. } => warn!("static prefix drifted -> cache busted!"),
+    PrefixCheck::Drifted { expected, actual, system_changed, tools_changed } => {
+        emit(AgentEvent::PrefixDrifted { .. });
+    }
 }`,
   simulator: {
     title: '四断点滚动缓存与前缀守卫剧场',
@@ -34,7 +45,7 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
           {
             role: 'system',
             label: 'Static Prefix · ToolsEnd + SystemEnd [BP #1, #2]',
-            content: 'tools[] (8 tools sorted) + core_instructions + <project_instructions> + <available_skills>',
+            content: 'tools[]（8 个核心工具，register_core_tools_with_session_runtime 注册数，含扩展/MCP 后更多；BTreeMap 排序）+ core_instructions + <project_instructions> + <available_skills>',
             isNew: true,
           },
           {
@@ -46,7 +57,7 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
         ],
         metrics: [
           { label: 'PrefixCheck', value: 'Pinned (fnv1a: 8a4f...)', tone: 'accent' },
-          { label: 'Cache Write', value: '3,200 tokens', tone: 'warning' },
+          { label: 'Cache Write', value: '3,200 tokens（教学模拟示意，非实测基准；真实值【待真API测】）', tone: 'warning' },
           { label: 'Cache Read', value: '0 tokens（冷启动）', tone: 'default' },
         ],
         logLine: 'CachePlan: mark_last_tool=true, mark_system=true, msg_idx=[0]',
@@ -54,7 +65,7 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
       {
         id: 'cache-2',
         title: '2. Turn 2：前缀零改动，Tools + System + Turn 1 全部命中缓存',
-        caption: '新工具结果追加在末尾，断点 #3/#4 向前滚动覆盖倒数第二轮与最新轮，前 3,200+ tokens 直接走廉价 Cache Read。',
+        caption: '新工具结果追加在末尾，断点 #3/#4 向前滚动覆盖倒数第二轮与最新轮，前缀直接走廉价 Cache Read（本步 token 数均为教学模拟示意，非实测基准）。',
         activeStageIndex: 2,
         messages: [
           {
@@ -76,21 +87,21 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
         ],
         metrics: [
           { label: 'PrefixCheck', value: 'Stable（零漂移）', tone: 'success' },
-          { label: 'Cache Read', value: '3,650 tokens (94% 命中)', tone: 'success' },
-          { label: 'Uncached Input', value: '210 tokens', tone: 'accent' },
+          { label: 'Cache Read', value: '3,650 tokens（94% 命中，教学模拟示意，非实测基准；真实值【待真API测】）', tone: 'success' },
+          { label: 'Uncached Input', value: '210 tokens（教学模拟示意，非实测基准）', tone: 'accent' },
         ],
-        logLine: 'PrefixCheck::Stable -> 94% cache read hit',
+        logLine: 'PrefixCheck::Stable -> cache read hit（94% 为教学模拟示意，真实命中率【待真API测】）',
       },
       {
         id: 'cache-3',
-        title: '3. 动态信息只放末尾尾注，绝不回写 System Prompt',
-        caption: '当前时间、Git 分支状态或记忆提示等易变信息，绝不插回 System Prompt，而是作为当前 User 消息前的动态尾注追加。',
+        title: '3. 动态信息双轨隔离：边界之后或末尾尾注，绝不回写静态前缀',
+        caption: '运行时动态信息（<environment>、<memory_index>、<memory_dir>、<mcp_status>）放在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 哨兵之后且不加 cache_control，临时提醒经 attach_dynamic_reminder 追加到 User 消息尾部；两者都不触发前缀漂移告警。',
         activeStageIndex: 3,
         messages: [
           {
             role: 'system',
             label: 'Static Prefix [CACHE HIT 100%]',
-            content: 'System Prompt 始终保持冻结，不含 timestamp / git status',
+            content: '边界前静态 System 始终冻结；<environment> / <memory_dir> 等动态块在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 之后，不打 cache_control',
           },
           {
             role: 'user',
@@ -100,8 +111,8 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
           },
         ],
         metrics: [
-          { label: '缓存命中率', value: '95%+', tone: 'success' },
-          { label: 'TTL 策略', value: 'Ephemeral5m / 1h', tone: 'default' },
+          { label: '缓存命中率', value: '【待真API测】（离线合成 12 轮公式核验 89.0%）', tone: 'success' },
+          { label: 'TTL 策略', value: 'Ephemeral5m / --cache-ttl-1h', tone: 'default' },
           { label: 'PrefixCheck', value: 'Stable', tone: 'success' },
         ],
         logLine: 'Dynamic context appended to tail -> static prefix untouched',
@@ -109,7 +120,7 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
       {
         id: 'cache-4',
         title: '4. 反例告警：若中途往 System 插入新技能正文，缓存瞬间归零',
-        caption: '如果在第 4 轮突然把完整 SKILL.md 塞进 System Prompt，PrefixFingerprint 立即检测到 Drifted，该断点之后的所有历史缓存全部失效重算。',
+        caption: '如果在第 4 轮突然把完整 SKILL.md 塞进边界前静态 System，prefix_guard.verify 立即检测到 Drifted 并去重发出 AgentEvent::PrefixDrifted，该断点之后的所有历史缓存全部失效重算。',
         activeStageIndex: 4,
         messages: [
           {
@@ -124,63 +135,92 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
           { label: 'Cache Read', value: '0 tokens（全部重算）', tone: 'danger' },
           { label: '正确做法', value: '通过 read 工具在尾部读取', tone: 'success' },
         ],
-        logLine: 'PrefixCheck::Drifted -> warning emitted, cache invalidated',
+        logLine: 'PrefixCheck::Drifted -> AgentEvent::PrefixDrifted emitted, cache invalidated',
       },
     ],
   },
   problem: {
     summary:
-      'Coding Agent 动辄连续运行 20~50 轮，每轮都要把几千行系统指令、工具 Schema 和历史对话重新发给模型。如果没有工程化的缓存策略，账单和首字延迟都会失控：',
+      'Coding Agent 动辄连续运行 20~50 轮（经验场景约数，非实测分布），每轮都要把几千行系统指令、工具 Schema 和历史对话重新发给模型。如果没有工程化的缓存策略，账单和首字延迟都会失控：',
     painPoints: [
       '静态前缀不稳：System Prompt 里只要混入实时时间、随机 UUID 或未排序工具列表，或者中途把新工具/新文档塞回头部，就会从修改点开始轮轮击穿 Prompt Cache。',
       '多轮对话断点受限：随着对话推进，历史消息每轮都在变长，既需要把新积累的历史纳入缓存，又不能超过 Anthropic 单次最多 4 个 cache_control 断点的硬性上限。',
       '缓存失效缺少可观测性：哪怕某个模块悄悄改动了一个字节，沉默的缓存击穿也要等几天后看账单暴涨才发现。',
+      '多 Provider 与多角色并存时更难：Anthropic 要显式断点、OpenAI Responses 靠会话级缓存键粘性路由，explore / compactor / fallback 还各有模型与定价，任一处抖动都会放大成本。',
     ],
   },
   solution: {
     summary:
-      '在 orangeagent-ai 与 orangeagent-context 中建立“静态前缀冻结 + 四断点滚动计划 + 指纹漂移守卫”三件套：',
+      '在 orangeagent-ai 与 orangeagent-context 中建立“静态前缀冻结 + 动态边界隔离 + 四断点滚动计划 + 指纹漂移守卫”，并配分层定价与角色路由：',
     keyIdeas: [
-      'StaticPrefixSpec 冻结头部与尾注外置：系统指令、AGENTS.md 与按字母序排列的 Skill 摘要在启动时一次性冻结（完整 Skill 正文按需 read，动态状态以尾注形式追加到用户消息末尾而非改写头部）。',
-      'CachePlan 四断点滚动布局：严格适配 Anthropic 4 断点上限，把断点精确落到 ToolsEnd、SystemEnd、倒数第二轮 HistoryPenultimate 与最新轮 HistoryLatest，随对话自然前滚。',
-      'PrefixFingerprint 实时守卫：每轮发送前对 (system, tools) 计算 64 位 FNV-1a 指纹，一旦发生 Drifted 立即暴露问题根源。',
+      'StaticPrefixSpec 冻结头部、动态双轨隔离：系统指令、AGENTS.md 与按字母序排列的 Skill 摘要在启动时一次性冻结在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 之前；<environment>、<memory_index>、<memory_dir>、<mcp_status> 等动态块放在边界之后（不加 cache_control），临时提醒以尾注追加到 User 消息末尾。',
+      'CachePlan 四断点滚动布局：严格适配 Anthropic 4 断点上限（MAX_ANTHROPIC_CACHE_BREAKPOINTS = 4），断点落到 ToolsEnd、SystemEnd（仅边界前静态块）、HistoryPenultimate 与 HistoryLatest；--cache-ttl-1h 可把 TTL 从 Ephemeral5m 升级为 1h 并注入 extended-cache-ttl beta 头。',
+      'OpenAI Responses 会话级 prompt_cache_key：按 session_id 注入稳定缓存键，让同一会话的多轮与多迭代请求路由到同一缓存分片；发送前剥离边界哨兵。',
+      'PrefixGuard 实时守卫：每轮发送前对 (static_part, tools) 计算 64 位 FNV-1a 指纹，漂移时按 combined_hash 去重发出 AgentEvent::PrefixDrifted，第一时间暴露击穿来源。',
+      '分层 PricingCatalog 与角色路由：定价零网络三层加载（嵌入快照 → models.dev.json → pricing_overrides.json，--refresh-pricing 才联网）；RoleModelProfile 区分 main / explore_subagent / compactor / fallbacks，fallback 覆盖连续 529、非 529 瞬时错误耗尽与 Auth 错误三条路径。',
     ],
   },
   walkthrough: [
     {
-      heading: '1. CachePlan：四断点精确落位',
+      heading: '1. CachePlan 四断点与 --cache-ttl-1h',
       filePath: 'crates/orangeagent-ai/src/cache.rs',
       explanation:
-        'CachePlan::for_anthropic 根据当前是否存在 tools、system 与可缓存消息索引，自动把 4 个断点分配到最后一个 Tool、最后一个 System 块以及历史消息的倒数第二条和最后一条。随着对话增长，后两个断点自然向前滚动。',
+        'CachePlan::for_anthropic 根据是否存在 tools、边界前静态 system 与可缓存消息索引，把最多 4 个断点分配到 ToolsEnd、SystemEnd（仅边界前静态块）、HistoryPenultimate 与 HistoryLatest，后两个随对话自然前滚。默认 CacheTtl::Ephemeral5m 序列化为 {"type": "ephemeral"}；启用 --cache-ttl-1h 后升级为 Ephemeral1h（{"type": "ephemeral", "ttl": "1h"}）并自动添加 anthropic-beta: extended-cache-ttl-2025-04-11 请求头。',
       pitfall:
-        'Anthropic API 硬性限制单次请求最多 4 个 cache_control 断点；如果盲目给每条消息都加断点会直接报 400 参数错误。',
+        'Anthropic API 硬性限制单次请求最多 4 个 cache_control 断点；盲目给每条消息都加断点会直接报 400 参数错误。',
     },
     {
-      heading: '2. StaticPrefixSpec：排序与按需加载',
-      filePath: 'crates/orangeagent-context/src/prefix.rs',
+      heading: '2. SYSTEM_PROMPT_DYNAMIC_BOUNDARY 双轨动态隔离',
+      filePath: 'crates/orangeagent-cli/src/runner.rs',
       explanation:
-        'StaticPrefixSpec::render_system_prompt 会先对 skills 按名称字母序排序，再输出轻量摘要列表（name + description）。这样即使底层文件系统遍历顺序不同，渲染出的系统提示词也保证逐字节一致。',
+        '运行时动态信息（<environment>、<memory_index>、<memory_dir>、<mcp_status>）经 compose_system_prompt_with_boundary 放在哨兵 <!-- SYSTEM_PROMPT_DYNAMIC_BOUNDARY --> 之后：Anthropic Wire 渲染只给边界前静态块打 SystemEnd cache_control，边界后块无 cache_control；OpenAI Responses 侧用 strip_system_prompt_boundary 剥离哨兵；临时提醒则经 attach_dynamic_reminder 追加到 Role::User 尾部。PrefixFingerprint::compute 与 detect_volatile_system_prompt 也只校验/扫描边界前的 static_part。',
       pitfall:
-        '绝对不要把当前工作区 git status 或时间戳放进 StaticPrefixSpec；动态上下文应作为用户消息末尾的临时标签注入，且在压缩或下一轮时可安全剥离。',
+        '绝对不要把 git status、时间戳等易变内容放进边界前静态前缀；放进边界之后或尾注，缓存与指纹都不会被惊动。',
     },
     {
-      heading: '3. PrefixFingerprint：用 FNV-1a 捕获隐形缓存击穿',
+      heading: '3. FNV-1a PrefixGuard 与 AgentEvent::PrefixDrifted',
       filePath: 'crates/orangeagent-context/src/prefix.rs',
       explanation:
-        '会话第一轮会计算并钉住 system_hash 与 tools_hash。后续每一轮发出请求前再次比对，只要返回 PrefixCheck::Drifted，开发者就能第一时间在日志和评测报告里定位是哪个模块悄悄改动了前缀。',
+        '会话第一轮钉住 (static_part, tools) 的 FNV-1a 指纹，后续每轮发送前调用 prefix_guard.verify 比对；漂移时 ContextGovernance::emit_prefix_drift_if_needed 按 combined_hash 去重发出 AgentEvent::PrefixDrifted { expected_hash, actual_hash, system_changed, tools_changed }，能立刻定位是 system 还是 tools 被改。ToolRegistry 用 BTreeMap 排序导出 tools[]，JSON 哈希走流式 Fnv1aWriter 零中间 String 分配。',
       pitfall:
-        '注意 JSON 序列化键序也会影响 tools_hash；Rust 中配合 BTreeMap（ToolRegistry）才能保证序列化字节完全稳定。',
+        'JSON 序列化键序也会影响 tools_hash；工具导出顺序不稳定等于每轮自爆缓存，排序必须是确定性的。',
+    },
+    {
+      heading: '4. OpenAI Responses 会话级 prompt_cache_key',
+      filePath: 'crates/orangeagent-ai/src/providers/openai_responses.rs',
+      explanation:
+        'OrangeAgent 自己的 OpenAiResponsesProvider 已支持 prompt_cache_key：runner 按 store.session_id() → default_session_id(path) → make_turn_id() 的顺序注入会话级稳定键，提高同一会话多轮与多迭代请求路由到同一缓存分片的粘性。',
+      pitfall:
+        '缓存键必须会话内稳定、跨会话可区分；每轮换新键等于主动放弃服务端前缀缓存的路由粘性。',
+    },
+    {
+      heading: '5. 分层 PricingCatalog 与 models.dev 刷新',
+      filePath: 'crates/orangeagent-ai/src/pricing.rs',
+      explanation:
+        'PricingCatalog::layered 零网络按优先级加载三层：编译期嵌入的 EMBEDDED_MODELS_DEV_SNAPSHOT → <data_dir>/models.dev.json → <data_dir>/pricing_overrides.json；只有显式执行 --refresh-pricing（默认 https://models.dev/api.json，HTTP 超时 15s）才联网并原子替换本地缓存，让 cache read/write 的成本核算始终有据可依。',
+      pitfall:
+        '定价表过期会让成本报表系统性失真；本地覆盖层 pricing_overrides.json 优先级最高，排查价格异常先看它。',
+    },
+    {
+      heading: '6. 角色路由与 fallback 全路径',
+      filePath: 'crates/orangeagent-ai/src/router.rs',
+      explanation:
+        'RoleModelProfile 定义 main（会话内锁定防缓存抖动）、explore_subagent、compactor 与有序 fallbacks，跨协议家族或自定义端点独立构建 provider。fallback 并非仅在 529 时触发，而是覆盖三条路径：连续 529 达到 overloaded_fallback_threshold（默认 3）立即切换；非 529 可重试瞬时错误（429 / 5xx / 网络错误）耗尽 max_transient_retries（默认 5）后切换；不可重试但符合 supports_fallback 的 ErrorCategory::Auth 错误（401/403）在 max_total_attempts_per_call（默认 16）内立即切换。',
+      pitfall:
+        '源码 loop_runner.rs 与 cli.rs 的旧注释仍写“仅连续 529”，读者应以 recovery.rs 与 loop_runner 实际分支为准——非 529 错误同样可达 fallback。',
     },
   ],
   changesFromPrev: [
-    '在 orangeagent-ai 中落地 CachePlan、CacheTtl（5m / 1h）与 Anthropic 四断点序列化。',
-    '在 orangeagent-context 中实现 StaticPrefixSpec 与基于 FNV-1a 的 PrefixCheck 漂移守卫。',
+    '在 orangeagent-ai 中落地 CachePlan、CacheTtl（5m / --cache-ttl-1h）与 Anthropic 四断点序列化，OpenAI Responses 侧注入会话级 prompt_cache_key。',
+    '在 orangeagent-context 中实现 StaticPrefixSpec、SYSTEM_PROMPT_DYNAMIC_BOUNDARY 双轨隔离与 FNV-1a PrefixGuard 漂移守卫（AgentEvent::PrefixDrifted）。',
+    '新增分层 PricingCatalog（models.dev 三层加载）与 RoleModelProfile 角色路由，fallback 覆盖 529 / 瞬时错误耗尽 / Auth 三条路径。',
   ],
   tryIt: {
-    description: '运行缓存断点规划与前缀指纹稳定性测试：',
+    description: '在 OrangeAgent 仓库根目录运行缓存断点、前缀守卫、路由与恢复策略测试：',
     commands: [
-      'cd /home/tide/Projects/Agent/orangeagent',
-      'cargo test -p orangeagent-ai cache && cargo test -p orangeagent-context prefix',
+      'cd <orangeagent-repo-root>',
+      'cargo test -p orangeagent-ai cache && cargo test -p orangeagent-ai router && cargo test -p orangeagent-ai pricing',
+      'cargo test -p orangeagent-context prefix && cargo test -p orangeagent-core recovery',
     ],
   },
   codexComparison: {
@@ -203,7 +243,7 @@ match prefix_guard.verify(system_prompt.as_deref(), &tools) {
     howCodexWorks: [
       'OpenAI Codex（`codex-rs`）主要面向 OpenAI Responses API，由于 OpenAI 采用自动服务端前缀缓存而非显式断点标记，Codex 的核心工作集中在**路由粘性**与**缓存键（`prompt_cache_key`）**控制上。',
       '在 `codex-rs/core/src/client.rs` 中，`session_derived_cache_key` 会为主会话生成基于 `session_id` 的稳定 `prompt_cache_key`；对于派生的子智能体，则拼接 `"{source}:{parent_thread_id}"` 作为缓存键，同时配合响应头里的 `x-codex-turn-state` 把同一会话的多轮请求路由到同一台后端缓存节点。',
-      'OrangeAgent 因为需要同时支持 Anthropic 与 OpenAI 生态，除了保持前缀与工具顺序稳定外，还必须显式编排 Anthropic 的 4 个 `cache_control` 断点（`CachePlan`），并用 `PrefixFingerprint` 在本地提前拦截任何前缀漂移。',
+      'OrangeAgent 因为需要同时支持 Anthropic 与 OpenAI 生态，除了保持前缀与工具顺序稳定外，还必须显式编排 Anthropic 的 4 个 `cache_control` 断点（`CachePlan`，可选 `--cache-ttl-1h`），用 `SYSTEM_PROMPT_DYNAMIC_BOUNDARY` 隔离动态块、用 `PrefixGuard` 在本地提前拦截前缀漂移并发出 `AgentEvent::PrefixDrifted`；同时它自己也为 OpenAI Responses 实现了会话级 `prompt_cache_key`，按 `session_id` 注入稳定缓存键。',
     ],
     codexSnippet: {
       filename: 'codex-rs/core/src/client.rs',
@@ -227,49 +267,62 @@ fn session_derived_cache_key(&self, metadata: &CodexResponsesMetadata) -> String
     architectureContrast: [
       {
         dimension: '缓存触发机制',
-        orangeAgent: 'Anthropic 显式 4 断点 CachePlan（5m / 1h TTL）+ 静态前缀冻结',
+        orangeAgent: 'Anthropic 显式 4 断点 CachePlan（5m / --cache-ttl-1h）+ 动态边界隔离；OpenAI Responses 侧同样注入会话级 prompt_cache_key',
         codexCli: 'OpenAI 自动前缀缓存 + prompt_cache_key 与 x-codex-turn-state 粘性路由',
       },
       {
         dimension: '前缀漂移检测',
-        orangeAgent: 'PrefixFingerprint 本地计算 FNV-1a 哈希并在 Drifted 时显式告警',
+        orangeAgent: 'PrefixGuard 本地计算 FNV-1a 哈希，Drifted 时去重发出 AgentEvent::PrefixDrifted 事件',
         codexCli: '在客户端遥测中记录 prompt_cache_key_changed 等变更原因',
       },
       {
         dimension: '子智能体缓存',
-        orangeAgent: '独立 StaticPrefixSpec + 按需工具集',
+        orangeAgent: 'RoleModelProfile 角色路由（main / explore_subagent / compactor / fallbacks）+ 独立静态前缀',
         codexCli: '通过 "{source}:{parent_thread_id}" 派生子智能体专属缓存键',
       },
     ],
     tradeOffs: [
       'Codex 的 `prompt_cache_key` + 粘性路由非常适合 OpenAI 集群化推理调度，开发者无需手工管理断点位置；',
-      'OrangeAgent 的显式 4 断点与本地 FNV-1a 指纹守卫则把缓存可控性拉满，在 Anthropic 及多 Provider 场景下也能确保高命中率。',
+      'OrangeAgent 的显式 4 断点、动态边界隔离与本地 FNV-1a 指纹守卫则把缓存可控性拉满，并配分层 PricingCatalog 核算成本；真实 API 缓存命中率【待真API测】，离线合成 12 轮计费公式核验为 89.0%。',
     ],
   },
   deepDive: {
     dataFlow: [
-      '会话启动时由 StaticPrefixSpec 生成排序后的 System Prompt，PrefixFingerprint 记录基准哈希。',
-      '每次请求前校验 PrefixCheck，确认静态前缀未被动态上下文污染。',
-      'CachePlan::for_anthropic 计算 4 个断点位置，由 AnthropicProvider 注入到 wire JSON。',
+      '会话启动时由 StaticPrefixSpec 生成排序后的静态 System，动态块经 compose_system_prompt_with_boundary 放在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 之后，PrefixGuard 记录基准指纹。',
+      '每次请求前 prefix_guard.verify 校验 (static_part, tools)，漂移时去重发出 AgentEvent::PrefixDrifted。',
+      'Anthropic 侧由 CachePlan::for_anthropic 计算 4 个断点位置（SystemEnd 仅打边界前静态块）注入 wire JSON；OpenAI Responses 侧剥离哨兵并注入会话级 prompt_cache_key。',
+      '用量经分层 PricingCatalog 计价；主模型连续 529、瞬时错误耗尽或 Auth 错误时按 RoleModelProfile.fallbacks 切换。',
     ],
     contracts: [
       {
         symbol: 'CachePlan',
         kind: 'Struct',
         file: 'crates/orangeagent-ai/src/cache.rs',
-        responsibility: '生成不超过 4 个断点的 Anthropic cache_control 布局方案',
+        responsibility: '生成不超过 4 个断点的 Anthropic cache_control 布局方案（含 CacheTtl 5m/1h）',
       },
       {
         symbol: 'StaticPrefixSpec',
         kind: 'Struct',
         file: 'crates/orangeagent-context/src/prefix.rs',
-        responsibility: '按确定性顺序组装系统指令、AGENTS.md 与技能摘要',
+        responsibility: '按确定性顺序组装边界前静态系统指令、AGENTS.md 与技能摘要',
       },
       {
-        symbol: 'PrefixFingerprint',
+        symbol: 'PrefixGuard',
         kind: 'Struct',
         file: 'crates/orangeagent-context/src/prefix.rs',
-        responsibility: '计算并校验 system 与 tools 的 64 位 FNV-1a 哈希',
+        responsibility: 'verify 校验 (static_part, tools) 的 64 位 FNV-1a 指纹并报告漂移侧',
+      },
+      {
+        symbol: 'PricingCatalog',
+        kind: 'Struct',
+        file: 'crates/orangeagent-ai/src/pricing.rs',
+        responsibility: '三层零网络加载 models.dev 定价，--refresh-pricing 才联网原子替换',
+      },
+      {
+        symbol: 'RoleModelProfile',
+        kind: 'Struct',
+        file: 'crates/orangeagent-ai/src/router.rs',
+        responsibility: '定义 main / explore_subagent / compactor / fallbacks 角色路由与 supports_fallback 判定',
       },
     ],
     decisions: [
@@ -278,6 +331,18 @@ fn session_derived_cache_key(&self, metadata: &CodexResponsesMetadata) -> String
         choice: '启动时只放排序后的 Skill 名称与一句话摘要，正文按需 read',
         rationale: '全量注入会撑爆有效注意力窗口并抬高每次 Cache Write 成本；按需读取既保持前缀极简，又能精确加载当前任务所需的技能。',
         tradeOff: '模型用到特定技能时需要多花 1 轮 read 调用去读取对应 SKILL.md。',
+      },
+      {
+        question: '动态信息为什么既放边界之后、又放 User 尾注，而不是二选一？',
+        choice: '会话级动态块（environment/memory/mcp 状态）放 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 之后，轮次级提醒经 attach_dynamic_reminder 追加到 User 尾部',
+        rationale: '边界后块仍属 system 语义但不打 cache_control、不进指纹；尾注随轮次走、压缩时可剥离。双轨让两种生命周期各归其位，静态前缀零污染。',
+        tradeOff: '组装逻辑多一条哨兵约定，OpenAI Responses 侧必须记得 strip_system_prompt_boundary。',
+      },
+      {
+        question: 'fallback 为什么不能只认 529 过载？',
+        choice: '三条路径都可切 fallback：连续 529 达阈值、非 529 瞬时错误耗尽重试、Auth 等不可重试错误立即切换',
+        rationale: '429/5xx/网络错误重试耗尽后继续死磕主模型只会浪费时间；401/403 重试无意义，立刻换备用模型才能保住任务。',
+        tradeOff: '切换模型会改变窗口与缓存分片，需要 sync_route_budget 跟踪预算变化（见 s07）。',
       },
     ],
   },

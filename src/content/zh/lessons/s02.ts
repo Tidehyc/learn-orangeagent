@@ -9,8 +9,21 @@ export const LESSON_S02: LessonContent = {
   subtitle: '主循环一行不改：把新能力抽象成标准化 Trait 与确定性分发映射，一个 Handler 就是一把新工具',
   motto: 'Adding a tool means adding one handler — 循环不变，能力随工具表线性生长。',
   oneLineInsight:
-    'Agent 的能力边界不在模型本身，而在工具注册表：只要实现统一的 Tool Trait 并注册进确定性 ToolRegistry，主循环无需改动一行代码就能按名分发、并发读与安全写。',
-  keySymbols: ['Tool', 'ToolRegistry', 'ConcurrencyMode', 'ReadTool', 'EditTool', 'BashTool'],
+    'Agent 的能力边界不在模型本身，而在工具注册表：实现统一的 Tool Trait（含参数级 is_concurrency_safe）并注册进 BTreeMap 确定性 ToolRegistry，主循环无需改动一行代码就能按名分发、并发读与安全写。',
+  keySymbols: [
+    'Tool',
+    'ToolRegistry',
+    'ConcurrencyMode',
+    'ReadFileTracker',
+    'ReadTool',
+    'EditTool',
+    'BashTool',
+    'BashTaskTool',
+    'CompactTool',
+    'ExpandSpanTool',
+    'TodoWriteTool',
+    'SubagentTool',
+  ],
   coreSkeleton: `// ToolRegistry 用 BTreeMap 保证导出顺序稳定，防止 Prompt Cache 抖动
 pub struct ToolRegistry {
     tools: BTreeMap<String, Arc<dyn Tool>>,
@@ -18,19 +31,19 @@ pub struct ToolRegistry {
 
 async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolContext) -> ToolOutput {
     let Some(tool) = registry.get(&call.name) else {
-        return ToolOutput::error(format!("unknown tool: {}", call.name));
+        return ToolOutput::error(format!("Unknown tool \`{}\`", call.name));
     };
     tool.execute(call.arguments.clone(), ctx).await
 }`,
   simulator: {
     title: 'Tool Dispatch 与防盲写守卫剧场',
-    subtitle: '点击 Next，观察模型如何通过 ToolRegistry 调度 read / edit / bash，并触发先读后写守卫',
+    subtitle: '点击 Next，观察模型如何通过 ToolRegistry 调度 read / edit / bash，触发先读后写守卫与去重',
     stages: ['模型选工具', '查注册表分发', '防盲写拦截', '先读再改成功', '执行验证收口'],
     steps: [
       {
         id: 'tool-1',
         title: '1. 模型未读文件就尝试直接调用 edit',
-        caption: '模型在第一轮直接猜了 src/lib.rs 的内容并调用 edit。ToolRegistry 按名称路由给 EditTool。',
+        caption: '模型在第一轮直接猜了 src/lib.rs 的内容并调用 edit。ToolRegistry 按名称路由给 EditTool（公开 Schema 为扁平的 path / old_text / new_text）。',
         activeStageIndex: 0,
         messages: [
           {
@@ -72,7 +85,7 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
           {
             role: 'tool_result',
             label: 'ToolResult · call_01 (is_error)',
-            content: 'Error: must call `read` on src/lib.rs before editing it.',
+            content: 'refusing to edit `src/lib.rs` before reading it; call `read` first',
             isNew: true,
           },
         ],
@@ -85,14 +98,14 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
       },
       {
         id: 'tool-3',
-        title: '3. 模型自纠：先调用 read 记录文件哈希',
-        caption: '模型收到报错后立刻改调 read("src/lib.rs")。ReadTool 返回带行号的文本，同时把文件哈希写入 read_tracker。',
+        title: '3. 模型自纠：先调用 read 记录 FNV-1a 指纹与行范围',
+        caption: 'ReadTool 返回带行号文本（默认 limit=200，上限 2000），同时写入 FNV-1a 64 位哈希及 (path, offset, limit) 范围摘要；若后续重复读未变更区间，会返回 FILE_UNCHANGED_STUB。',
         activeStageIndex: 3,
         messages: [
           {
             role: 'tool_result',
             label: 'ToolResult · call_01 (is_error)',
-            content: 'Error: must call `read` on src/lib.rs before editing it.',
+            content: 'refusing to edit `src/lib.rs` before reading it; call `read` first',
           },
           {
             role: 'tool_use',
@@ -103,69 +116,68 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
           {
             role: 'tool_result',
             label: 'ToolResult · call_02',
-            content: '12 | pub const DEFAULT_TIMEOUT_MS: u64 = 5000;',
+            content: '  12 | pub const DEFAULT_TIMEOUT_MS: u64 = 5000;',
             isNew: true,
           },
         ],
         metrics: [
           { label: 'ConcurrencyMode', value: 'ReadOnlyParallel', tone: 'accent' },
           { label: 'ReadFileTracker', value: '已记录 fnv1a_64(src/lib.rs)', tone: 'success' },
-          { label: '工具数量', value: '6+2 黄金工具集', tone: 'default' },
+          { label: '内置工具规模', value: '12 文件 / 14 工具（含扩展）', tone: 'default' },
         ],
-        logLine: 'ReadTool recorded content hash for src/lib.rs',
+        logLine: 'ReadTool recorded FNV-1a hash & range digest for src/lib.rs',
       },
       {
         id: 'tool-4',
         title: '4. 再次 edit 原子落盘，并用 bash 跑测收口',
-        caption: 'EditTool 校验哈希一致后在内存完成精确/模糊缩进替换并原子写盘；随后模型调用 bash 跑测试，拿到通过结果后输出纯文本总结。',
+        caption: 'EditTool 校验哈希一致后在内存完成替换（精确→模糊缩进匹配）并原子写盘；随后模型调用 bash 跑测试（长任务可设 run_in_background=true 并由 bash_task 管理），拿到通过结果后输出纯文本总结。',
         activeStageIndex: 4,
         messages: [
           {
             role: 'tool_use',
             label: 'Assistant · tool_use',
-            content: 'call_03: edit("src/lib.rs", "5000", "10000") -> +1 -1 Unified Diff',
+            content: 'call_03: edit("src/lib.rs", "5000", "10000") -> edited (1 hunk(s))',
             isNew: true,
           },
           {
             role: 'tool_use',
             label: 'Assistant · tool_use',
-            content: 'call_04: bash(command = "cargo test") -> ok (12 passed)',
+            content: 'call_04: bash(command = "cargo test") -> ok（教学示例输出）',
             isNew: true,
           },
           {
             role: 'assistant',
             label: 'Assistant · Final',
-            content: '已先读取确认 src/lib.rs 第 12 行，将 DEFAULT_TIMEOUT_MS 修改为 10000，并通过 cargo test（12 passed）。',
+            content: '已先读取确认 src/lib.rs 第 12 行，将 DEFAULT_TIMEOUT_MS 修改为 10000，并通过 cargo test（示例）。',
             isNew: true,
           },
         ],
         metrics: [
           { label: '写入方式', value: 'atomic_write_file', tone: 'success' },
-          { label: 'Bash 隔离', value: 'PGID 进程组超时回收', tone: 'accent' },
+          { label: 'Bash 守卫', value: 'PGID 回收 + 45s 无输出看门狗', tone: 'accent' },
           { label: 'Loop 结果', value: 'Completed', tone: 'success' },
         ],
-        logLine: 'EditTool committed atomically; BashTool passed 12 tests',
+        logLine: 'EditTool committed atomically; BashTool exited 0',
       },
     ],
   },
   problem: {
     summary:
-      '如果只给 Agent 一个大而全的 bash 工具，虽然理论上什么都能做，但在工程上很快会撞上四堵墙：',
+      '如果只给 Agent 一个大而全的 bash 工具，虽然理论上什么都能做，但在工程上很快会撞上三堵墙：',
     painPoints: [
-      '编辑脆弱：模型用 sed/cat 改大文件极易破坏缩进与引号，一旦中途出错很难局部回退，也拿不到干净的 Unified Diff。',
-      '盲写覆盖：模型常在未读文件、或文件刚被外部编辑器修改的情况下直接覆盖写入，造成静默丢代码。',
-      '循环膨胀与缓存失效：每加一个新工具就去改主循环的 match 分支会让核心循环迅速膨胀，且工具顺序稍有变化就会击穿前缀缓存。',
-      '并行踩踏与进程泄漏：模型单轮吐出多个工具调用时若缺乏读写隔离会互相踩踏状态；而 bash 命令超时或取消若只杀父进程，后台派生子进程会成为孤儿泄漏。',
+      '模型用 sed/cat 改大文件极易破坏缩进与引号，一旦写错很难自动局部回退或拿到干净的 Unified Diff。',
+      '盲写与并发踩踏风险：模型常在不读文件或文件刚被外部修改的情况下直接覆盖写入；多会话 Daemon 若共享读状态还会彼此污染。',
+      '每加一个新工具就去改主循环的 match 分支，会让核心循环迅速膨胀，且工具顺序稍有变化就会击穿前缀缓存。',
     ],
   },
   solution: {
     summary:
-      '保持 s01 的主循环一行不改，围绕“6+2 黄金工具集 + 先读后改 + 统一注册表 + 并发与进程隔离”收口工具系统：',
+      '保持 s01 主循环一行不改，把工具系统演进为“统一 Trait + BTreeMap 注册表 + 分层工具生态（12 个 harness 工具文件 / 14 个内置工具 + 跨 crate 扩展）”：',
     keyIdeas: [
-      '6+2 黄金工具集与结构化编辑：拆分出 read/write/edit/bash/glob/grep 与 ask_user/subagent 专用工具；其中 EditTool 采用扁平的 { path, old_text, new_text, replace_all? } 结构化入参，在内存完成唯一性校验与匹配（精确匹配失败时自动降级为缩进模糊匹配），再经临时文件 rename 原子落盘并返回 Unified Diff。',
-      'ReadFileTracker 防盲写与冲突拦截：ReadTool 返回带行号内容时记录路径与内容哈希到 ReadFileTracker，EditTool / WriteTool 落盘前必须校验“已读且哈希未漂移”，未读或被外部改过即直接报错拒绝。',
-      '统一 Tool Trait 与 BTreeMap 确定性注册表：所有工具实现 name / parameters_schema / execute，新增工具只需注册进 ToolRegistry 而不改主循环；注册表刻意用 BTreeMap 而非 HashMap，保证每次导出的 tools[] 永远按字母序排列，守住 Prompt Cache。',
-      '并发安全契约与 PGID 进程组回收：ConcurrencyMode 默认保守设为 ExclusiveSequential，仅 read / grep / glob 等纯只读工具显式声明 ReadOnlyParallel；BashTool 为每次命令创建独立 PGID 进程组，超时或取消时连同后台子进程整组回收。',
+      '统一 Tool Trait 与参数级并发：ConcurrencyMode 默认保守设为 ExclusiveSequential；BashTool 与 BashTaskTool 覆写 is_concurrency_safe(&Value)，让只读 shell 命令与 list/status 查询安全并发。',
+      'BTreeMap 确定性注册表 + MCP 懒披露：ToolRegistry 确保 tools[] 顺序永远字母序稳定；外部 MCP 工具总数 <= 8 时直连注册，超过 8 个自动切换为固定 tool_search（BM25）+ tool_call 双元工具保护前缀缓存。',
+      'ReadFileTracker 去重与会话隔离：基于 64 位 FNV-1a 记录全文件哈希与 (path, offset, limit) 范围摘要，支持防盲写、FILE_UNCHANGED_STUB 去重、压缩后 clear_ranges() 失效去重（保留防盲写哈希），以及 Daemon 内通过 for_new_session() 按会话隔离。',
+      '后台 Bash 与卡死看门狗：支持 run_in_background: true 异步执行，搭配 bash_task（list/status/stop PGID 终止）与 45s 无输出/交互提示检测看门狗。',
     ],
   },
   walkthrough: [
@@ -173,36 +185,46 @@ async fn dispatch_tool(registry: &ToolRegistry, call: &ToolCall, ctx: &ToolConte
       heading: '1. 用 BTreeMap 锁死工具导出顺序',
       filePath: 'crates/orangeagent-core/src/tool.rs',
       explanation:
-        '在 ToolRegistry 中，工具按名称存入 BTreeMap<String, Arc<dyn Tool>>。这意味着无论程序启动时注册顺序如何，发送给大模型的 tools[] 数组永远保持字母序稳定。',
+        'ToolRegistry 将工具按名称存入 BTreeMap<String, Arc<dyn Tool>>。无论程序启动时注册顺序如何，发送给大模型的 tools[] 数组永远保持字母序稳定。当前 orangeagent-harness/src/tools/ 下包含 12 个工具文件、14 个内置 Tool：read / write / edit / bash / bash_task / grep / glob / ask_user / subagent / compact / expand_span / todo_write / enter_worktree / exit_worktree（register_core_tools_with_session_runtime 注册其中 8 个核心工具）；跨 crate 还有 memory_search、task（TaskGraphTool）、MCP 懒加载工具及 Daemon 的 schedule_cron / list_crons / cancel_cron。',
       pitfall:
-        '如果使用标准库 HashMap，每次进程启动随机化 HashSeed 都会打乱 tools[] 顺序，直接导致昂贵的 Prompt Cache 全部失效。',
+        '如果使用标准库 HashMap，每次进程启动随机化 HashSeed 都会打乱 tools[] 顺序，直接击穿 Prompt Cache。（注：`74d12cc` 已将 `lib.rs` 注释从“6 core coding tools”对齐为“8 core coding tools”。）',
     },
     {
-      heading: '2. ReadFileTracker：先读后改与外部冲突检测',
-      filePath: 'crates/orangeagent-harness/src/tools/read.rs',
+      heading: '2. ReadFileTracker：FNV-1a 防盲写、FILE_UNCHANGED_STUB 与 Daemon 隔离',
+      filePath: 'crates/orangeagent-harness/src/workspace.rs',
       explanation:
-        'ReadTool 在返回带行号文件内容的同时，会把路径与当前内容哈希写进 WorkspaceContext::read_tracker。后续 EditTool 或 WriteTool 覆盖已有文件时必须校验该记录，若文件被外部编辑器改动过则立刻报错拒绝。',
+        'ReadTool 嗅探前 8192 字节拒绝二进制后，将文件 64 位 FNV-1a 摘要写入 ReadFileTracker::hashes，同时把 (path, offset, limit) 摘要写入 ranges。重复读取同一未改动区间时直接返回 FILE_UNCHANGED_STUB。上下文压缩后通过 clear_ranges() 清空去重缓存但保留 hashes，确保防盲写不失效。在 Daemon 中，ManagedSession::open 调用 workspace.for_new_session() 为每个会话创建独立 ReadFileTracker，避免跨会话串读或误放行盲写。',
       pitfall:
-        '不要把二进制文件喂进上下文：ReadTool 会先嗅探前 8KB 字节，发现 NUL 字节立即拒读并提示模型，避免乱码污染上下文。',
+        '切忌误以为使用的是 SHA-256；源码实际为确定性 64 位 FNV-1a（fnv1a_64）。Fork 子智能体则使用 snapshot_clone() 或 worktree 路径重映射的 snapshot_clone_remapped() 继承读状态但不反向污染父会话。',
     },
     {
-      heading: '3. 扁平结构化模糊缩进编辑与 PGID 安全 Shell',
+      heading: '3. EditTool 扁平公开 Schema 与内存原子替换',
       filePath: 'crates/orangeagent-harness/src/tools/edit.rs',
       explanation:
-        'EditTool 对外暴露扁平的 { path, old_text, new_text, replace_all? } 必填契约（禁用多余字段），先在内存验证唯一性并完成替换（精确匹配失败时降级到忽略行首尾空白的缩进模糊匹配，且自动保留文件原有缩进与换行符），确认有实际改动后再通过临时文件 rename 原子落盘。BashTool 则为每次命令创建独立进程组（PGID），超时或用户取消时连同后台子进程整组回收。',
+        '为降低模型调用 JSON 出错率，EditTool::parameters_schema() 对外暴露单一扁平必填 Schema：path / old_text / new_text（可选 replace_all，additionalProperties: false，不含 edits）。运行时 EditArgs 内部仍兼容接收 edits: Vec<EditHunk>（与顶层 old_text/new_text 互斥），全部 hunk 在内存中按“精确→忽略行首尾空白的缩进模糊匹配”应用完毕后，再经 atomic_write_file（同目录临时文件 sync_all + persist）原子替换。',
       pitfall:
-        '当 old_text 在文件中命中多处且未显式传入 replace_all: true 时必须直接报错拒绝，绝不能靠猜去替换第一处；所有校验与替换都在内存完成后再原子替换文件。',
+        '多 hunk 绝不能改一半失败就留在磁盘上；公开 Schema 保持扁平可显著降低弱模型参数幻觉（单测 edit_schema_is_single_required_flat_shape 强制校验）。',
+    },
+    {
+      heading: '4. 参数级并发 Bash、后台任务与 45s 无输出看门狗',
+      filePath: 'crates/orangeagent-harness/src/tools/bash.rs',
+      explanation:
+        'BashTool 默认超时 120s（上限 600s）、输出截断 30 KiB，静态声明 ExclusiveSequential，但覆写 is_concurrency_safe 让非后台且通过 is_read_only_shell_command 校验的只读命令可并发。传入 run_in_background: true 时立即返回 task_id，配合 bash_task（list/status 并发安全，stop 走 PGID 整组终止）管理。后台任务内置 45s 无输出看门狗，结合 detect_interactive_prompt 识别 (y/n) / password: 等阻塞提示并投递 <task_notification>。',
+      pitfall:
+        '只读命令解析器会保守拒绝重定向、命令替换（$ / 反引号）、换行符及后台符，宁可退回串行也绝不把潜在写命令放进并发批次。',
     },
   ],
   changesFromPrev: [
-    '在 s01 主循环保持不变的前提下，引入 Tool Trait 与 BTreeMap 确定性 ToolRegistry。',
-    '落地 6+2 黄金工具集（read/write/edit/bash/glob/grep + ask_user/subagent）与 ReadFileTracker 防盲写守卫。',
+    '在 s01 主循环保持不变的前提下，引入 Tool Trait（含参数级 is_concurrency_safe）与 BTreeMap 确定性 ToolRegistry。',
+    '工具集从早期“6+2”扩展为 12 个 harness 工具文件 / 14 个内置工具（核心注册 8 个）及 memory_search / task / MCP 懒披露 / cron 工具。',
+    '固化 EditTool 扁平公开 Schema、ReadFileTracker（FNV-1a + FILE_UNCHANGED_STUB + Daemon 会话隔离；`dd31013` 优化为单次摘要 + 零拷贝读）与后台 Bash 45s 看门狗（`dd31013` 实测 16 路并发只读 1.96x、PGID 强杀 max 114.96ms / 0 孤儿）。',
   ],
   tryIt: {
-    description: '运行工具集测试，验证模糊缩进编辑、防盲写拦截与 PGID 超时回收：',
+    description: '在 OrangeAgent 仓库根目录运行工具集与 Daemon 会话隔离回归测试：',
     commands: [
-      'cd /home/tide/Projects/Agent/orangeagent',
+      'cd <orangeagent-repo-root>',
       'cargo test -p orangeagent-harness tools::',
+      'cargo test -p orangeagent-cli audit2_daemon_sessions_isolate_read_file_tracker_and_blind_edit',
     ],
   },
   codexComparison: {
@@ -259,17 +281,17 @@ let guard = if supports_parallel {
     architectureContrast: [
       {
         dimension: '并发准入控制',
-        orangeAgent: 'Tool 声明 ConcurrencyMode，主循环将连续只读工具打包进 join_all',
+        orangeAgent: '静态 ConcurrencyMode + 参数级 is_concurrency_safe(&Value)（如只读 bash 与 bash_task list/status 可并发）',
         codexCli: 'ToolCallRuntime 内部使用 tokio::sync::RwLock<()> 动态申请读/写锁',
       },
       {
         dimension: '代码编辑原语',
-        orangeAgent: '扁平 edit/write JSON 工具（old_text/new_text）+ 内存缩进模糊匹配 + ReadFileTracker',
+        orangeAgent: '扁平公开 Schema 的 edit/write 工具（内部兼容多 hunk）+ 缩进模糊匹配 + ReadFileTracker(FNV-1a)',
         codexCli: '专用 apply-patch crate 解析自由格式多文件补丁协议',
       },
       {
         dimension: '注册表确定性',
-        orangeAgent: 'BTreeMap 保证每次导出 ToolDefinition 字母序一致',
+        orangeAgent: 'BTreeMap 保证导出顺序稳定；MCP 工具 > 8 个自动切换 tool_search + tool_call 懒披露',
         codexCli: 'ToolRegistry 按配置能力动态装配工具列表并缓存',
       },
     ],
@@ -280,16 +302,16 @@ let guard = if supports_parallel {
   },
   deepDive: {
     dataFlow: [
-      '模型返回 ToolCall（name + JSON arguments）后，主循环按 ConcurrencyMode 分批调度。',
-      'ToolRegistry::get(name) 查表定位对应 Arc<dyn Tool>，未命中则返回结构化未知工具错误。',
-      'EditTool/WriteTool 检查 ReadFileTracker 哈希一致后，内存完成替换并原子写盘，返回 Unified Diff。',
+      '模型返回 ToolCall（name + JSON arguments）后，主循环按参数级 is_concurrency_safe 分批调度（或由 StreamingToolExecutor 流式预执行）。',
+      'ToolRegistry::get(name) 查表定位对应 Arc<dyn Tool>，未命中则返回结构化未知工具错误（Unknown tool `...`）。',
+      'ReadTool 命中未变更区间返回 FILE_UNCHANGED_STUB；EditTool/WriteTool 校验 ReadFileTracker FNV-1a 哈希一致后内存应用并原子落盘；后台 Bash 由 bash_task 与 45s 看门狗监控。',
     ],
     contracts: [
       {
         symbol: 'Tool',
         kind: 'Trait',
         file: 'crates/orangeagent-core/src/tool.rs',
-        responsibility: '统一工具名称、Schema、并发声明与异步执行接口',
+        responsibility: '统一工具名称、Schema、静态并发模式、参数级 is_concurrency_safe 与异步执行接口',
       },
       {
         symbol: 'ToolRegistry',
@@ -298,24 +320,30 @@ let guard = if supports_parallel {
         responsibility: '基于 BTreeMap 的确定性工具注册与按名路由表',
       },
       {
-        symbol: 'ReadTool',
+        symbol: 'ReadFileTracker',
         kind: 'Struct',
-        file: 'crates/orangeagent-harness/src/tools/read.rs',
-        responsibility: '带行号分页读取 UTF-8 文件并写入 ReadFileTracker 哈希记录',
+        file: 'crates/orangeagent-harness/src/workspace.rs',
+        responsibility: 'FNV-1a 哈希防盲写、范围级 FILE_UNCHANGED_STUB 去重、压缩 clear_ranges() 与 Daemon 按会话隔离',
       },
       {
         symbol: 'EditTool',
         kind: 'Struct',
         file: 'crates/orangeagent-harness/src/tools/edit.rs',
-        responsibility: '强制先读后写、单块唯一性校验/模糊缩进匹配与原子写盘',
+        responsibility: '扁平公开 Schema（内部兼容多 hunk）、强制先读后写、缩进模糊匹配与原子写盘',
+      },
+      {
+        symbol: 'BashTool / BashTaskTool',
+        kind: 'Struct',
+        file: 'crates/orangeagent-harness/src/tools/bash.rs',
+        responsibility: '只读命令参数级并发、PGID 进程组回收、run_in_background 异步管理与 45s 无输出看门狗',
       },
     ],
     decisions: [
       {
-        question: '为什么 ConcurrencyMode 默认值是 ExclusiveSequential 而不是 ReadOnlyParallel？',
-        choice: '默认保守串行，只读工具显式 opt-in 并发',
-        rationale: '以后新增工具时即使开发者忘了覆盖 concurrency_mode()，也不会意外引入并发写竞争。',
-        tradeOff: '新写的只读工具若忘记显式声明 ReadOnlyParallel，会少享受一批并发加速。',
+        question: '为什么 ConcurrencyMode 默认值是 ExclusiveSequential，同时又增加 is_concurrency_safe(&Value)？',
+        choice: '静态默认保守串行，支持细粒度并发的工具按调用参数显式 opt-in',
+        rationale: '新工具忘记覆写时绝不会误引入写竞争，同时只读 bash 与 bash_task list/status 仍能享受并发加速。',
+        tradeOff: '只读 shell 命令识别必须保守拒绝管道重定向/变量替换，部分无害复杂命令会退回串行。',
       },
     ],
   },
